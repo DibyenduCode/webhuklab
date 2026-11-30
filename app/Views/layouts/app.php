@@ -5,12 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= \App\Core\View::escape($pageTitle ?? 'WebhookLab') ?> - <?= \App\Core\View::escape($appName) ?></title>
     <link rel="icon" type="image/png" href="<?= \App\Core\View::escape($appUrl) ?>/assets/images/logo.png">
+    
+    <!-- Google Fonts: IBM Plex Sans & IBM Plex Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Taste Skill Micro-Interactions -->
+    <link rel="stylesheet" href="<?= \App\Core\View::escape($appUrl) ?>/assets/motion/motion.css">
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
+                    fontFamily: {
+                        sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['"IBM Plex Mono"', 'ui-monospace', 'Menlo', 'monospace'],
+                    },
                     colors: {
                         brand: {
                             50: '#eff6ff',
@@ -27,6 +40,16 @@
     </script>
     <style>
         [x-cloak] { display: none !important; }
+        .card-lift {
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .card-lift:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+        }
+        .btn-press:active {
+            transform: scale(0.98);
+        }
     </style>
 </head>
 <body class="h-full flex flex-col font-sans antialiased text-slate-800">
@@ -167,5 +190,8 @@
             </div>
         </div>
     </footer>
+
+    <!-- Taste-Skill Motion Engine -->
+    <script type="module" src="<?= \App\Core\View::escape($appUrl) ?>/assets/motion/motion.js"></script>
 </body>
 </html>
