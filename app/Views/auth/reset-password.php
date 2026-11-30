@@ -1,16 +1,17 @@
-<div class="min-h-[calc(100vh-8rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+<div class="min-h-[calc(100vh-10rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="card-lift max-w-md w-full bg-white p-8 rounded-2xl border border-slate-200/90 shadow-xs">
         <div class="text-center mb-8">
-            <a href="<?= \App\Core\View::escape($appUrl) ?>/" class="inline-block mb-4">
+            <a href="<?= \App\Core\View::escape($appUrl) ?>/" class="inline-block mb-5">
                 <img src="<?= \App\Core\View::escape($appUrl) ?>/assets/images/logo.png" alt="WebhookLab" class="h-10 mx-auto w-auto object-contain">
             </a>
-            <h2 class="text-2xl font-bold text-slate-900">Choose new password</h2>
-            <p class="text-sm text-slate-500 mt-1">Please enter your new password below</p>
+            <h2 class="text-2xl font-black text-slate-900 tracking-tight">Choose new password</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Please enter your new password below</p>
         </div>
 
         <?php if (!empty($errors['token'])): ?>
-            <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
-                <?= \App\Core\View::escape($errors['token'][0]) ?>
+            <div class="mb-5 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm rounded-xl flex items-center gap-2">
+                <svg class="w-4 h-4 text-rose-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                <span><?= \App\Core\View::escape($errors['token'][0]) ?></span>
             </div>
         <?php endif; ?>
 
@@ -19,24 +20,26 @@
             <input type="hidden" name="token" value="<?= \App\Core\View::escape($token) ?>">
 
             <div>
-                <label for="password" class="block text-sm font-medium text-slate-700 mb-1">New Password (min 8 chars)</label>
+                <label for="password" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">New Password (min 8 chars)</label>
                 <input type="password" id="password" name="password" required minlength="8"
-                    class="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                    class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
                 <?php if (!empty($errors['password'])): ?>
-                    <p class="text-xs text-red-600 mt-1"><?= \App\Core\View::escape($errors['password'][0]) ?></p>
+                    <p class="text-xs text-rose-600 mt-1"><?= \App\Core\View::escape($errors['password'][0]) ?></p>
                 <?php endif; ?>
             </div>
 
             <div>
-                <label for="password_confirmation" class="block text-sm font-medium text-slate-700 mb-1">Confirm New Password</label>
+                <label for="password_confirmation" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Confirm New Password</label>
                 <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8"
-                    class="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                    class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
             </div>
 
-            <button type="submit"
-                class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm shadow transition">
-                Reset Password
-            </button>
+            <div class="pt-2">
+                <button type="submit"
+                    class="btn-press w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-xs transition">
+                    Reset Password
+                </button>
+            </div>
         </form>
     </div>
 </div>

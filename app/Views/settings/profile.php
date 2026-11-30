@@ -1,24 +1,35 @@
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <div class="mb-8">
-        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Account Settings</h1>
-        <p class="text-sm text-slate-500 mt-1">Manage your profile details, password, and account preferences.</p>
+    <div class="mb-8 border-b border-slate-200/80 pb-6">
+        <div class="flex items-center gap-2 mb-1.5">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200">
+                User Preferences
+            </span>
+            <span class="text-xs text-slate-400 font-mono">&bull; Security &amp; Credentials</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Account Settings</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">Manage your profile details, password, and account preferences.</p>
     </div>
 
     <?php if (!empty($successMsg)): ?>
-        <div class="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-xl">
-            <?= \App\Core\View::escape($successMsg) ?>
+        <div class="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm rounded-xl flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+            <span><?= \App\Core\View::escape($successMsg) ?></span>
         </div>
     <?php endif; ?>
 
     <div class="space-y-8">
         <!-- 1. Profile Information -->
-        <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs">
-            <h2 class="text-base font-bold text-slate-900 mb-1">Profile Information</h2>
+        <div class="card-lift bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-xs">
+            <div class="flex items-center justify-between mb-1">
+                <h2 class="text-base font-bold text-slate-900">Profile Information</h2>
+                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Identity</span>
+            </div>
             <p class="text-xs text-slate-500 mb-6">Update your account name and email address.</p>
 
             <?php if (!empty($errors['profile'])): ?>
-                <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
-                    <?= \App\Core\View::escape($errors['profile'][0]) ?>
+                <div class="mb-4 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                    <span><?= \App\Core\View::escape($errors['profile'][0]) ?></span>
                 </div>
             <?php endif; ?>
 
@@ -26,31 +37,37 @@
                 <input type="hidden" name="_csrf" value="<?= \App\Core\View::escape($csrfToken) ?>">
 
                 <div>
-                    <label for="name" class="block text-xs font-semibold text-slate-700 uppercase mb-1">Full Name</label>
+                    <label for="name" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Full Name</label>
                     <input type="text" id="name" name="name" required value="<?= \App\Core\View::escape($user->name) ?>"
-                           class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm shadow-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
                 </div>
 
                 <div>
-                    <label for="email" class="block text-xs font-semibold text-slate-700 uppercase mb-1">Email Address</label>
+                    <label for="email" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Address</label>
                     <input type="email" id="email" name="email" required value="<?= \App\Core\View::escape($user->email) ?>"
-                           class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm shadow-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
                 </div>
 
-                <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-xs transition">
-                    Save Changes
-                </button>
+                <div class="pt-2">
+                    <button type="submit" class="btn-press px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition">
+                        Save Changes
+                    </button>
+                </div>
             </form>
         </div>
 
         <!-- 2. Security / Change Password -->
-        <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs">
-            <h2 class="text-base font-bold text-slate-900 mb-1">Change Password</h2>
+        <div class="card-lift bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90 shadow-xs">
+            <div class="flex items-center justify-between mb-1">
+                <h2 class="text-base font-bold text-slate-900">Change Password</h2>
+                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Security</span>
+            </div>
             <p class="text-xs text-slate-500 mb-6">Ensure your account is protected with a strong, unique password.</p>
 
             <?php if (!empty($errors['password'])): ?>
-                <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
-                    <?= \App\Core\View::escape($errors['password'][0]) ?>
+                <div class="mb-4 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                    <span><?= \App\Core\View::escape($errors['password'][0]) ?></span>
                 </div>
             <?php endif; ?>
 
@@ -58,37 +75,43 @@
                 <input type="hidden" name="_csrf" value="<?= \App\Core\View::escape($csrfToken) ?>">
 
                 <div>
-                    <label for="current_password" class="block text-xs font-semibold text-slate-700 uppercase mb-1">Current Password</label>
+                    <label for="current_password" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Current Password</label>
                     <input type="password" id="current_password" name="current_password" required
-                           class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm shadow-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
                 </div>
 
                 <div>
-                    <label for="new_password" class="block text-xs font-semibold text-slate-700 uppercase mb-1">New Password (min 8 chars)</label>
+                    <label for="new_password" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">New Password (min 8 chars)</label>
                     <input type="password" id="new_password" name="password" required minlength="8"
-                           class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm shadow-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
                 </div>
 
                 <div>
-                    <label for="new_password_confirmation" class="block text-xs font-semibold text-slate-700 uppercase mb-1">Confirm New Password</label>
+                    <label for="new_password_confirmation" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Confirm New Password</label>
                     <input type="password" id="new_password_confirmation" name="password_confirmation" required minlength="8"
-                           class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm shadow-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
                 </div>
 
-                <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-black text-white text-sm font-semibold rounded-lg shadow-xs transition">
-                    Update Password
-                </button>
+                <div class="pt-2">
+                    <button type="submit" class="btn-press px-5 py-2.5 bg-slate-900 hover:bg-black text-white text-xs font-semibold rounded-xl shadow-xs transition">
+                        Update Password
+                    </button>
+                </div>
             </form>
         </div>
 
         <!-- 3. Danger Zone / Delete Account -->
-        <div class="bg-red-50/50 p-6 sm:p-8 rounded-2xl border border-red-200">
-            <h2 class="text-base font-bold text-red-900 mb-1">Danger Zone</h2>
-            <p class="text-xs text-red-700 mb-6">Permanently delete your account and all saved requests, history, and captured events. This action is irreversible.</p>
+        <div class="bg-rose-50/60 p-6 sm:p-8 rounded-2xl border border-rose-200/90 shadow-xs">
+            <div class="flex items-center gap-2 mb-1">
+                <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                <h2 class="text-base font-bold text-rose-950">Danger Zone</h2>
+            </div>
+            <p class="text-xs text-rose-800 mb-6 leading-relaxed">Permanently delete your account and all saved requests, history, and captured events. This action is irreversible.</p>
 
             <?php if (!empty($errors['delete'])): ?>
-                <div class="mb-4 p-3 bg-red-100 border border-red-300 text-red-800 text-xs rounded-lg">
-                    <?= \App\Core\View::escape($errors['delete'][0]) ?>
+                <div class="mb-4 p-3.5 bg-rose-100 border border-rose-300 text-rose-900 text-xs rounded-xl flex items-center gap-2">
+                    <svg class="w-4 h-4 text-rose-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                    <span><?= \App\Core\View::escape($errors['delete'][0]) ?></span>
                 </div>
             <?php endif; ?>
 
@@ -96,23 +119,25 @@
                 <input type="hidden" name="_csrf" value="<?= \App\Core\View::escape($csrfToken) ?>">
 
                 <div>
-                    <label for="confirm_delete" class="block text-xs font-semibold text-red-900 uppercase mb-1">
-                        Type <span class="font-mono lowercase text-red-600 bg-red-100 px-1 py-0.5 rounded">delete my account</span> to confirm
+                    <label for="confirm_delete" class="block text-[11px] font-mono font-bold text-rose-950 uppercase tracking-wider mb-1.5">
+                        Type <span class="font-mono lowercase text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded border border-rose-200">delete my account</span> to confirm
                     </label>
                     <input type="text" id="confirm_delete" name="confirm_delete" required placeholder="delete my account"
-                           class="w-full px-3 py-2 border border-red-300 rounded-lg text-sm shadow-xs focus:ring-2 focus:ring-red-500 focus:outline-none">
+                           class="w-full px-3.5 py-2.5 border border-rose-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-rose-500 focus:outline-none transition">
                 </div>
 
                 <div>
-                    <label for="delete_password" class="block text-xs font-semibold text-red-900 uppercase mb-1">Your Password</label>
+                    <label for="delete_password" class="block text-[11px] font-mono font-bold text-rose-950 uppercase tracking-wider mb-1.5">Your Password</label>
                     <input type="password" id="delete_password" name="password" required
-                           class="w-full px-3 py-2 border border-red-300 rounded-lg text-sm shadow-xs focus:ring-2 focus:ring-red-500 focus:outline-none">
+                           class="w-full px-3.5 py-2.5 border border-rose-300 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 focus:outline-none transition">
                 </div>
 
-                <button type="submit" onclick="return confirm('Are you absolutely sure you want to permanently delete your account? All data will be wiped.');"
-                        class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg shadow-xs transition">
-                    Permanently Delete Account
-                </button>
+                <div class="pt-2">
+                    <button type="submit" onclick="return confirm('Are you absolutely sure you want to permanently delete your account? All data will be wiped.');"
+                            class="btn-press px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-xs transition">
+                        Permanently Delete Account
+                    </button>
+                </div>
             </form>
         </div>
     </div>
