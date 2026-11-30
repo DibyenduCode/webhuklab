@@ -1,5 +1,8 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <div class="text-center max-w-3xl mx-auto">
+        <div class="flex justify-center mb-8">
+            <img src="<?= \App\Core\View::escape($appUrl) ?>/assets/images/logo.png" alt="WebhookLab" class="h-14 sm:h-16 w-auto object-contain">
+        </div>
         <h1 class="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
             Build, Send, Capture, & Inspect <span class="text-blue-600">Webhooks</span>
         </h1>

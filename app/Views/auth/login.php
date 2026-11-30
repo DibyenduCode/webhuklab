@@ -1,6 +1,9 @@
 <div class="min-h-[calc(100vh-8rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
     <div class="max-w-md w-full bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
         <div class="text-center mb-8">
+            <a href="<?= \App\Core\View::escape($appUrl) ?>/" class="inline-block mb-4">
+                <img src="<?= \App\Core\View::escape($appUrl) ?>/assets/images/logo.png" alt="WebhookLab" class="h-10 mx-auto w-auto object-contain">
+            </a>
             <h2 class="text-2xl font-bold text-slate-900">Sign in to WebhookLab</h2>
             <p class="text-sm text-slate-500 mt-1">Access your webhook workspace & history</p>
         </div>

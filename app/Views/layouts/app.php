@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= \App\Core\View::escape($pageTitle ?? 'WebhookLab') ?> - <?= \App\Core\View::escape($appName) ?></title>
+    <link rel="icon" type="image/png" href="<?= \App\Core\View::escape($appUrl) ?>/assets/images/logo.png">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -42,9 +43,8 @@
             <div class="flex items-center justify-between h-16">
                 <!-- Brand & Logo -->
                 <div class="flex items-center gap-6">
-                    <a href="<?= \App\Core\View::escape($appUrl) ?>/dashboard" class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-black flex items-center justify-center text-lg shadow-sm">W</span>
-                        <span class="font-extrabold text-xl tracking-tight text-slate-900"><?= \App\Core\View::escape($appName) ?></span>
+                    <a href="<?= \App\Core\View::escape($appUrl) ?>/dashboard" class="flex items-center">
+                        <img src="<?= \App\Core\View::escape($appUrl) ?>/assets/images/logo.png" alt="WebhookLab" class="h-8 sm:h-9 w-auto object-contain">
                     </a>
 
                     <?php if (!empty($user)): ?>
