@@ -1,0 +1,39 @@
+<div class="min-h-[calc(100vh-8rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="text-center mb-8">
+            <h2 class="text-2xl font-bold text-slate-900">Choose new password</h2>
+            <p class="text-sm text-slate-500 mt-1">Please enter your new password below</p>
+        </div>
+
+        <?php if (!empty($errors['token'])): ?>
+            <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
+                <?= \App\Core\View::escape($errors['token'][0]) ?>
+            </div>
+        <?php endif; ?>
+
+        <form action="<?= \App\Core\View::escape($appUrl) ?>/reset-password" method="POST" class="space-y-4">
+            <input type="hidden" name="_csrf" value="<?= \App\Core\View::escape($csrfToken) ?>">
+            <input type="hidden" name="token" value="<?= \App\Core\View::escape($token) ?>">
+
+            <div>
+                <label for="password" class="block text-sm font-medium text-slate-700 mb-1">New Password (min 8 chars)</label>
+                <input type="password" id="password" name="password" required minlength="8"
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                <?php if (!empty($errors['password'])): ?>
+                    <p class="text-xs text-red-600 mt-1"><?= \App\Core\View::escape($errors['password'][0]) ?></p>
+                <?php endif; ?>
+            </div>
+
+            <div>
+                <label for="password_confirmation" class="block text-sm font-medium text-slate-700 mb-1">Confirm New Password</label>
+                <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8"
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+            </div>
+
+            <button type="submit"
+                class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-sm shadow transition">
+                Reset Password
+            </button>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,7 @@
+/.env
+/storage/logs/*.log
+/storage/cache/*
+/storage/backups/*.sql
+!/storage/cache/.gitkeep
+!/storage/logs/.gitkeep
+!/storage/backups/.gitkeep
