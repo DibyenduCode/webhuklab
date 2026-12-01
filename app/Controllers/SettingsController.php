@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Config;
 use App\Core\Controller;
+use App\Core\Logger;
 use App\Core\Request;
 use App\Core\Response;
 use App\Models\User;
@@ -78,6 +79,16 @@ final class SettingsController extends Controller
     public function deleteAccount(Request $request): Response
     {
         $user = $request->getUser();
+
+        if ($user->role === 'super_admin') {
+            Logger::security('Blocked attempt to delete Super Admin account', ['user_id' => $user->id]);
+            if ($request->isJson() || $request->isAjax()) {
+                return $this->error('Super Admin accounts cannot be deleted.', 'ADMIN_DELETE_FORBIDDEN', 403);
+            }
+            $_SESSION['_flash_error'] = 'Super Admin accounts cannot be deleted.';
+            return $this->redirect(Config::get('app.url') . '/settings/profile');
+        }
+
         $validated = $this->validate($request, [
             'confirm_delete' => 'required',
             'password' => 'required',

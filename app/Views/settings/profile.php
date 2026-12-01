@@ -2,6 +2,7 @@
     $uObj = $profileUser ?? null;
     $uName = is_object($uObj) ? $uObj->name : (is_array($user) ? ($user['name'] ?? '') : ($user->name ?? ''));
     $uEmail = is_object($uObj) ? $uObj->email : (is_array($user) ? ($user['email'] ?? '') : ($user->email ?? ''));
+    $uRole = is_object($uObj) ? $uObj->role : (is_array($user) ? ($user['role'] ?? 'user') : ($user->role ?? 'user'));
     $uVerifiedAt = is_object($uObj) ? $uObj->email_verified_at : (is_array($user) ? ($user['email_verified_at'] ?? null) : ($user->email_verified_at ?? null));
 ?>
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -131,7 +132,8 @@
             </form>
         </div>
 
-        <!-- 3. Danger Zone / Delete Account -->
+        <?php if ($uRole !== 'super_admin'): ?>
+        <!-- 3. Danger Zone / Delete Account (Users Only) -->
         <div class="bg-rose-50/60 p-6 sm:p-8 rounded-2xl border border-rose-200/90 shadow-xs">
             <div class="flex items-center gap-2 mb-1">
                 <span class="w-2 h-2 rounded-full bg-rose-600"></span>
@@ -171,5 +173,6 @@
                 </div>
             </form>
         </div>
+        <?php endif; ?>
     </div>
 </div>

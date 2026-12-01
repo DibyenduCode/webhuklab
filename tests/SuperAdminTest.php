@@ -14,6 +14,7 @@ require_once $baseDir . 'app/Core/Autoloader.php';
 \App\Core\View::init($baseDir . 'app/Views');
 
 use App\Controllers\AdminController;
+use App\Controllers\SettingsController;
 use App\Core\Database;
 use App\Core\Request;
 use App\Middleware\AdminMiddleware;
@@ -339,6 +340,23 @@ final class SuperAdminTest
         $resp = $controller->showAuditLogs($req);
         $this->assert($resp->getStatusCode() === 200, 'AdminController::showAuditLogs returns 200 OK');
         $this->assert(str_contains($resp->getBody(), 'Security Audit Logs'), 'showAuditLogs renders audit logs title');
+
+        // Admin profile hides Danger Zone / Delete Account and blocks deletion endpoint
+        $settingsController = new SettingsController();
+        $_SESSION['user'] = $admin->toSafeArray();
+        $_SESSION['user_role'] = 'super_admin';
+        $profileReq = new Request();
+        $profileReq->setUser($admin);
+        $profileResp = $settingsController->showProfile($profileReq);
+        $this->assert(!str_contains($profileResp->getBody(), 'Permanently Delete Account'), 'Admin settings profile hides Permanently Delete Account option');
+
+        $_SERVER['CONTENT_TYPE'] = 'application/json';
+        $delReq = new Request();
+        $delReq->setUser($admin);
+        $delResp = $settingsController->deleteAccount($delReq);
+        unset($_SERVER['CONTENT_TYPE']);
+        $this->assert($delResp->getStatusCode() === 403, 'SettingsController::deleteAccount blocks Super Admin deletion with 403');
+        $this->assert(User::findById($admin->id) !== null, 'Super Admin account remains untouched in database');
     }
 
     private function assert(bool $condition, string $message): void
