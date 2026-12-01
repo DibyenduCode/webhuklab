@@ -15,6 +15,7 @@ use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Middleware\GuestMiddleware;
+use App\Middleware\UserOnlyMiddleware;
 
 /** @var \App\Core\Router $router */
 
@@ -46,10 +47,20 @@ $router->get('/verify-email', [AuthController::class, 'showVerifyEmail']);
 $router->post('/verify-email', [AuthController::class, 'verifyEmail'], [CsrfMiddleware::class]);
 $router->post('/verify-email/resend', [AuthController::class, 'resendVerificationOtp'], [CsrfMiddleware::class]);
 
-// Authenticated Routes
+// Authenticated Routes (Shared Account & Session)
 $router->group(['middleware' => [AuthMiddleware::class]], function ($router) {
-    $router->get('/dashboard', [DashboardController::class, 'index']);
     $router->post('/logout', [AuthController::class, 'logout'], [CsrfMiddleware::class]);
+
+    // Profile & Settings
+    $router->get('/settings/profile', [SettingsController::class, 'showProfile']);
+    $router->post('/settings/profile', [SettingsController::class, 'updateProfile'], [CsrfMiddleware::class]);
+    $router->post('/settings/password', [SettingsController::class, 'changePassword'], [CsrfMiddleware::class]);
+    $router->post('/settings/account/delete', [SettingsController::class, 'deleteAccount'], [CsrfMiddleware::class]);
+});
+
+// Standard User Workspace Routes (Separated from Super Admin)
+$router->group(['middleware' => [AuthMiddleware::class, UserOnlyMiddleware::class]], function ($router) {
+    $router->get('/dashboard', [DashboardController::class, 'index']);
 
     // Outbound Request Workspace
     $router->get('/requests/new', [OutboundController::class, 'showWorkspace']);
@@ -75,12 +86,6 @@ $router->group(['middleware' => [AuthMiddleware::class]], function ($router) {
     $router->get('/collections', [CollectionController::class, 'showCollections']);
     $router->post('/collections', [CollectionController::class, 'createCollection'], [CsrfMiddleware::class]);
     $router->post('/collections/{id}/delete', [CollectionController::class, 'deleteCollection'], [CsrfMiddleware::class]);
-
-    // Profile & Settings
-    $router->get('/settings/profile', [SettingsController::class, 'showProfile']);
-    $router->post('/settings/profile', [SettingsController::class, 'updateProfile'], [CsrfMiddleware::class]);
-    $router->post('/settings/password', [SettingsController::class, 'changePassword'], [CsrfMiddleware::class]);
-    $router->post('/settings/account/delete', [SettingsController::class, 'deleteAccount'], [CsrfMiddleware::class]);
 });
 
 // Super Admin Portal
@@ -89,6 +94,7 @@ $router->group(['middleware' => [AuthMiddleware::class, AdminMiddleware::class]]
     $router->get('/admin/users', [AdminController::class, 'showUsers']);
     $router->get('/admin/users/{id}', [AdminController::class, 'showUserDetail']);
     $router->post('/admin/users/{id}/status', [AdminController::class, 'updateStatus'], [CsrfMiddleware::class]);
+    $router->post('/admin/users/{id}/password', [AdminController::class, 'changeUserPassword'], [CsrfMiddleware::class]);
     $router->get('/admin/smtp', [AdminController::class, 'showSmtpSettings']);
     $router->post('/admin/smtp', [AdminController::class, 'saveSmtpSettings'], [CsrfMiddleware::class]);
     $router->post('/admin/smtp/test', [AdminController::class, 'testSmtpSettings'], [CsrfMiddleware::class]);

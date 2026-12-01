@@ -12,6 +12,7 @@ use App\Controllers\OutboundController;
 use App\Middleware\AdminMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
+use App\Middleware\UserOnlyMiddleware;
 
 /** @var \App\Core\Router $router */
 
@@ -25,10 +26,14 @@ $router->post('/api/auth/logout', [AuthController::class, 'apiLogout'], [CsrfMid
 $router->post('/api/auth/forgot-password', [AuthController::class, 'forgotPassword'], [CsrfMiddleware::class]);
 $router->post('/api/auth/reset-password', [AuthController::class, 'resetPassword'], [CsrfMiddleware::class]);
 
-// Authenticated User API
+// Authenticated Account API
 $router->group(['middleware' => [AuthMiddleware::class]], function ($router) {
     $router->get('/api/me', [AuthController::class, 'apiMe']);
     $router->patch('/api/me', [AuthController::class, 'apiUpdateMe'], [CsrfMiddleware::class]);
+});
+
+// Standard User Workspace API (Separated from Super Admin)
+$router->group(['middleware' => [AuthMiddleware::class, UserOnlyMiddleware::class]], function ($router) {
 
     // Outbound Requests
     $router->post('/api/requests/execute', [OutboundController::class, 'execute'], [CsrfMiddleware::class]);
@@ -68,6 +73,7 @@ $router->group(['middleware' => [AuthMiddleware::class, AdminMiddleware::class]]
     $router->get('/api/admin/users', [AdminController::class, 'apiUsers']);
     $router->get('/api/admin/users/{id}', [AdminController::class, 'apiUserDetail']);
     $router->patch('/api/admin/users/{id}/status', [AdminController::class, 'apiUpdateStatus'], [CsrfMiddleware::class]);
+    $router->patch('/api/admin/users/{id}/password', [AdminController::class, 'apiChangeUserPassword'], [CsrfMiddleware::class]);
     $router->get('/api/admin/smtp', [AdminController::class, 'apiGetSmtpSettings']);
     $router->post('/api/admin/smtp', [AdminController::class, 'apiSaveSmtpSettings'], [CsrfMiddleware::class]);
     $router->post('/api/admin/smtp/test', [AdminController::class, 'apiTestSmtpSettings'], [CsrfMiddleware::class]);

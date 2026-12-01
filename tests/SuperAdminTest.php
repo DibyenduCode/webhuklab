@@ -17,6 +17,7 @@ use App\Controllers\AdminController;
 use App\Core\Database;
 use App\Core\Request;
 use App\Middleware\AdminMiddleware;
+use App\Middleware\UserOnlyMiddleware;
 use App\Models\AdminAuditLog;
 use App\Models\User;
 use App\Services\AdminService;
@@ -46,10 +47,12 @@ final class SuperAdminTest
         $regularUser = $users['user'];
 
         $this->testAdminMiddlewareAccessControl($admin, $regularUser);
+        $this->testUserOnlyMiddlewareSeparation($admin, $regularUser);
         $this->testOverviewMetrics();
         $this->testUserListAndFilters($admin, $regularUser);
         $this->testUserDetailAndAggregateUsage($regularUser);
         $this->testUserStatusToggleAndSelfLockoutPrevention($admin, $regularUser);
+        $this->testAdminChangeUserPassword($admin, $regularUser);
         $this->testAuditLogging($admin, $regularUser);
         $this->testZeroPayloadPrivacyGuarantee($regularUser);
         $this->testAdminControllerViews($admin);
@@ -108,6 +111,67 @@ final class SuperAdminTest
         $_SESSION['user_role'] = 'super_admin';
         $response = $middleware->handle($request, fn() => (new \App\Core\Response())->text('ADMIN_OK'));
         $this->assert($response->getStatusCode() === 200 && $response->getBody() === 'ADMIN_OK', 'AdminMiddleware allows super_admin access');
+    }
+
+    private function testUserOnlyMiddlewareSeparation(User $admin, User $regularUser): void
+    {
+        $middleware = new UserOnlyMiddleware();
+
+        // 1. Super Admin blocked from user web workspace -> redirected to /admin
+        $_SESSION['user_id'] = $admin->id;
+        $_SESSION['user_role'] = 'super_admin';
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_SERVER['REQUEST_URI'] = '/dashboard';
+        unset($_SERVER['CONTENT_TYPE'], $_SERVER['HTTP_X_REQUESTED_WITH']);
+        $webReq = new Request();
+        $webReq->setUser($admin);
+        $resp = $middleware->handle($webReq, fn() => (new \App\Core\Response())->text('USER_DASHBOARD'));
+        $this->assert($resp->getStatusCode() === 302, 'UserOnlyMiddleware redirects super_admin away from user workspace');
+
+        // 2. Super Admin blocked from user API routes -> 403 JSON
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_SERVER['REQUEST_URI'] = '/api/requests/execute';
+        $_SERVER['CONTENT_TYPE'] = 'application/json';
+        $apiReq = new Request();
+        $apiReq->setUser($admin);
+        $apiResp = $middleware->handle($apiReq, fn() => (new \App\Core\Response())->text('OK'));
+        $this->assert($apiResp->getStatusCode() === 403, 'UserOnlyMiddleware blocks super_admin from user API routes with 403');
+        unset($_SERVER['CONTENT_TYPE']);
+
+        // 3. Regular user permitted
+        $_SESSION['user_id'] = $regularUser->id;
+        $_SESSION['user_role'] = 'user';
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        $_SERVER['REQUEST_URI'] = '/dashboard';
+        $webReq = new Request();
+        $webReq->setUser($regularUser);
+        $okResp = $middleware->handle($webReq, fn() => (new \App\Core\Response())->text('USER_DASHBOARD'));
+        $this->assert($okResp->getStatusCode() === 200 && $okResp->getBody() === 'USER_DASHBOARD', 'UserOnlyMiddleware permits regular user access');
+    }
+
+    private function testAdminChangeUserPassword(User $admin, User $regularUser): void
+    {
+        // Reject short password
+        $rejectedShort = false;
+        try {
+            $this->adminService->changeUserPassword($admin->id, $regularUser->id, 'short');
+        } catch (Throwable $e) {
+            $rejectedShort = true;
+        }
+        $this->assert($rejectedShort, 'AdminService::changeUserPassword rejects passwords shorter than 8 characters');
+
+        // Valid password change
+        $newSecret = 'AdminChangedPass789!';
+        $changed = $this->adminService->changeUserPassword($admin->id, $regularUser->id, $newSecret);
+        $this->assert($changed, 'AdminService::changeUserPassword updates target user password');
+
+        $reloaded = User::findById($regularUser->id);
+        $this->assert(password_verify($newSecret, $reloaded->password_hash), 'Target user can verify new admin-set password');
+
+        $logs = $this->adminService->getAuditLogs(1, 5);
+        $latest = $logs['items'][0] ?? [];
+        $this->assert(($latest['action'] ?? '') === 'user_password_changed', 'Password change logged in AdminAuditLog');
+        $this->assert(!str_contains(json_encode($logs), $newSecret), 'AdminAuditLog never stores plaintext password');
     }
 
     private function testOverviewMetrics(): void
@@ -209,15 +273,18 @@ final class SuperAdminTest
              VALUES (?, 'POST', 'api.example.com', 'https://api.example.com/sensitive', '{\"Authorization\":\"Bearer secret_key\"}', '{\"private_ssn\":\"123-45-6789\"}', 200, '{\"card_number\":\"411122223333\"}', NOW())"
         )->execute([$regularUser->id]);
 
-        // 1. Verify AdminService::getUsers() does not expose request bodies or payload headers
+        // 1. Verify AdminService::getUsers() exposes request types (methods) & counts without payload leakage
         $users = $this->adminService->getUsers(['keyword' => $regularUser->email]);
+        $first = $users['items'][0] ?? [];
+        $this->assert(isset($first['method_breakdown']['POST']) && $first['method_breakdown']['POST'] >= 1, 'AdminService::getUsers includes per-user HTTP method breakdown');
         $jsonOutput = json_encode($users);
         $this->assert(!str_contains($jsonOutput, 'private_ssn'), 'Admin user list does NOT contain private request payload');
         $this->assert(!str_contains($jsonOutput, 'card_number'), 'Admin user list does NOT contain response payload');
         $this->assert(!str_contains($jsonOutput, 'secret_key'), 'Admin user list does NOT contain authorization secrets');
 
-        // 2. Verify AdminService::getUserDetail() does not expose request bodies or payload headers
+        // 2. Verify AdminService::getUserDetail() exposes method breakdown without payload headers
         $detail = $this->adminService->getUserDetail($regularUser->id);
+        $this->assert(isset($detail['request_types']['outbound']['POST']) && $detail['request_types']['outbound']['POST'] >= 1, 'AdminService::getUserDetail includes outbound request method breakdown');
         $detailJson = json_encode($detail);
         $this->assert(!str_contains($detailJson, 'private_ssn'), 'Admin user detail does NOT contain private request payload');
         $this->assert(!str_contains($detailJson, 'card_number'), 'Admin user detail does NOT contain response payload');
@@ -235,6 +302,7 @@ final class SuperAdminTest
         $controller = new AdminController($this->adminService);
         $_SESSION['user_id'] = $admin->id;
         $_SESSION['user_role'] = 'super_admin';
+        $_SESSION['user'] = $admin->toSafeArray();
         $_SESSION['_csrf_token'] = 'test_token';
 
         // Overview view
@@ -243,6 +311,9 @@ final class SuperAdminTest
         $resp = $controller->showOverview($req);
         $this->assert($resp->getStatusCode() === 200, 'AdminController::showOverview returns 200 OK');
         $this->assert(str_contains($resp->getBody(), 'Super Admin Portal'), 'showOverview renders portal title');
+        $this->assert(str_contains($resp->getBody(), 'Request Types Breakdown'), 'showOverview renders request types breakdown');
+        $this->assert(!str_contains($resp->getBody(), '/requests/new'), 'Super Admin navbar does NOT include user workspace /requests/new link');
+        $this->assert(!str_contains($resp->getBody(), '/catchers'), 'Super Admin navbar does NOT include user workspace /catchers link');
 
         // Users view
         $req = new Request([], [], [], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/admin/users']);
@@ -250,6 +321,7 @@ final class SuperAdminTest
         $resp = $controller->showUsers($req);
         $this->assert($resp->getStatusCode() === 200, 'AdminController::showUsers returns 200 OK');
         $this->assert(str_contains($resp->getBody(), 'User Management'), 'showUsers renders user management title');
+        $this->assert(str_contains($resp->getBody(), 'Request Types'), 'showUsers renders Request Types column');
 
         // User detail view
         $req = new Request();
@@ -258,6 +330,8 @@ final class SuperAdminTest
         $resp = $controller->showUserDetail($req);
         $this->assert($resp->getStatusCode() === 200, 'AdminController::showUserDetail returns 200 OK');
         $this->assert(str_contains($resp->getBody(), 'Zero-Payload Architectural Protection'), 'showUserDetail renders privacy guarantee banner');
+        $this->assert(str_contains($resp->getBody(), 'Change User Password'), 'showUserDetail renders admin password change form');
+        $this->assert(str_contains($resp->getBody(), 'Which Type of Requests Sent'), 'showUserDetail renders request types breakdown');
 
         // Audit logs view
         $req = new Request([], [], [], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/admin/audit-logs']);

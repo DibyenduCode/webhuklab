@@ -38,6 +38,33 @@ final class AdminService
         $status5xx = (int) $pdo->query("SELECT COUNT(*) FROM `request_history` WHERE `response_status` >= 500 AND `response_status` < 600")->fetchColumn();
         $transportErrors = (int) $pdo->query("SELECT COUNT(*) FROM `request_history` WHERE `response_status` IS NULL OR `error_code` IS NOT NULL")->fetchColumn();
 
+        // Outbound HTTP method breakdown (which types of requests are sent)
+        $methodStmt = $pdo->query("SELECT UPPER(`method`) AS http_method, COUNT(*) AS cnt FROM `request_history` GROUP BY UPPER(`method`) ORDER BY cnt DESC");
+        $methodDistribution = [];
+        foreach ($methodStmt->fetchAll(PDO::FETCH_ASSOC) as $mRow) {
+            $methodDistribution[(string) $mRow['http_method']] = (int) $mRow['cnt'];
+        }
+
+        // Top active users by outbound request count (safe metadata only)
+        $topUsersSql = "SELECT u.id, u.name, u.email, u.status,
+                               COUNT(rh.id) AS outbound_count
+                        FROM `users` u
+                        INNER JOIN `request_history` rh ON rh.user_id = u.id
+                        GROUP BY u.id, u.name, u.email, u.status
+                        ORDER BY outbound_count DESC
+                        LIMIT 5";
+        $topUsers = $pdo->query($topUsersSql)->fetchAll(PDO::FETCH_ASSOC);
+
+        if (!empty($topUsers)) {
+            $topIds = array_map(fn($r) => (int) $r['id'], $topUsers);
+            $topMethodsMap = $this->getMethodBreakdownsForUsers($pdo, $topIds);
+            foreach ($topUsers as &$tu) {
+                $tu['outbound_count'] = (int) $tu['outbound_count'];
+                $tu['method_breakdown'] = $topMethodsMap[(int) $tu['id']] ?? [];
+            }
+            unset($tu);
+        }
+
         // Database storage size calculation
         $dbName = Config::get('database.connections.mysql.database', 'webhooklab');
         $storageBytes = 0;
@@ -70,6 +97,8 @@ final class AdminService
                 '5xx' => $status5xx,
                 'transport_errors' => $transportErrors,
             ],
+            'method_distribution' => $methodDistribution,
+            'top_senders' => $topUsers,
             'storage' => [
                 'bytes' => $storageBytes,
                 'formatted' => $this->formatBytes($storageBytes),
@@ -112,7 +141,10 @@ final class AdminService
         // Query only safe user metadata and aggregate counts - NEVER expose payloads or secrets!
         $sql = "SELECT u.id, u.name, u.email, u.role, u.status, u.created_at, u.last_login_at,
                        (SELECT COUNT(*) FROM `request_history` rh WHERE rh.user_id = u.id) AS outbound_count,
-                       (SELECT COUNT(*) FROM `catcher_endpoints` ce WHERE ce.user_id = u.id) AS catcher_count
+                       (SELECT COUNT(*) FROM `catcher_endpoints` ce WHERE ce.user_id = u.id) AS catcher_count,
+                       (SELECT COUNT(*) FROM `captured_events` ev
+                        INNER JOIN `catcher_endpoints` ce2 ON ce2.id = ev.catcher_endpoint_id
+                        WHERE ce2.user_id = u.id) AS inbound_count
                 FROM `users` u
                 WHERE {$whereClause}
                 ORDER BY u.created_at DESC, u.id DESC
@@ -121,6 +153,20 @@ final class AdminService
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if (!empty($users)) {
+            $userIds = array_map(fn($u) => (int) $u['id'], $users);
+            $methodMap = $this->getMethodBreakdownsForUsers($pdo, $userIds);
+
+            foreach ($users as &$u) {
+                $uid = (int) $u['id'];
+                $u['outbound_count'] = (int) ($u['outbound_count'] ?? 0);
+                $u['catcher_count'] = (int) ($u['catcher_count'] ?? 0);
+                $u['inbound_count'] = (int) ($u['inbound_count'] ?? 0);
+                $u['method_breakdown'] = $methodMap[$uid] ?? [];
+            }
+            unset($u);
+        }
 
         return [
             'items' => $users,
@@ -147,12 +193,63 @@ final class AdminService
         $catcherCount = (int) $pdo->query("SELECT COUNT(*) FROM `catcher_endpoints` WHERE `user_id` = {$targetUserId}")->fetchColumn();
         $collectionCount = (int) $pdo->query("SELECT COUNT(*) FROM `collections` WHERE `user_id` = {$targetUserId}")->fetchColumn();
 
+        $inboundStmt = $pdo->prepare(
+            "SELECT COUNT(*) FROM `captured_events` ev
+             INNER JOIN `catcher_endpoints` ce ON ce.id = ev.catcher_endpoint_id
+             WHERE ce.user_id = ?"
+        );
+        $inboundStmt->execute([$targetUserId]);
+        $inboundEventsCount = (int) $inboundStmt->fetchColumn();
+
+        // Outbound request types (HTTP methods)
+        $methodMap = $this->getMethodBreakdownsForUsers($pdo, [$targetUserId]);
+        $outboundMethods = $methodMap[$targetUserId] ?? [];
+
+        // Inbound captured request types (HTTP methods)
+        $inMethodStmt = $pdo->prepare(
+            "SELECT UPPER(ev.method) AS http_method, COUNT(*) AS cnt
+             FROM `captured_events` ev
+             INNER JOIN `catcher_endpoints` ce ON ce.id = ev.catcher_endpoint_id
+             WHERE ce.user_id = ?
+             GROUP BY UPPER(ev.method)
+             ORDER BY cnt DESC"
+        );
+        $inMethodStmt->execute([$targetUserId]);
+        $inboundMethods = [];
+        foreach ($inMethodStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $inboundMethods[(string) $row['http_method']] = (int) $row['cnt'];
+        }
+
+        // Status breakdown for user outbound requests
+        $statusStmt = $pdo->prepare(
+            "SELECT
+                SUM(CASE WHEN `response_status` >= 200 AND `response_status` < 300 THEN 1 ELSE 0 END) AS s2xx,
+                SUM(CASE WHEN `response_status` >= 400 AND `response_status` < 500 THEN 1 ELSE 0 END) AS s4xx,
+                SUM(CASE WHEN `response_status` >= 500 AND `response_status` < 600 THEN 1 ELSE 0 END) AS s5xx,
+                SUM(CASE WHEN `response_status` IS NULL OR `error_code` IS NOT NULL THEN 1 ELSE 0 END) AS errs
+             FROM `request_history`
+             WHERE `user_id` = ?"
+        );
+        $statusStmt->execute([$targetUserId]);
+        $statusRow = $statusStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
         return [
             'user' => $user->toSafeArray(),
             'aggregate_usage' => [
                 'outbound_requests' => $outboundCount,
+                'inbound_events' => $inboundEventsCount,
                 'catchers' => $catcherCount,
                 'collections' => $collectionCount,
+            ],
+            'request_types' => [
+                'outbound' => $outboundMethods,
+                'inbound' => $inboundMethods,
+            ],
+            'status_breakdown' => [
+                '2xx' => (int) ($statusRow['s2xx'] ?? 0),
+                '4xx' => (int) ($statusRow['s4xx'] ?? 0),
+                '5xx' => (int) ($statusRow['s5xx'] ?? 0),
+                'errors' => (int) ($statusRow['errs'] ?? 0),
             ],
         ];
     }
@@ -193,6 +290,67 @@ final class AdminService
         }
 
         return $updated;
+    }
+
+    /**
+     * Allow Super Admin to reset/change any user's password with audit logging.
+     */
+    public function changeUserPassword(int $adminUserId, int $targetUserId, string $newPassword): bool
+    {
+        if (mb_strlen($newPassword) < 8 || mb_strlen($newPassword) > 100) {
+            throw new RuntimeException('New password must be between 8 and 100 characters.');
+        }
+
+        $target = User::findById($targetUserId);
+        if (!$target) {
+            throw new RuntimeException('Target user not found.');
+        }
+
+        $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+        $updated = User::update($targetUserId, ['password_hash' => $newHash]);
+
+        if ($updated) {
+            AdminAuditLog::log($adminUserId, 'user_password_changed', $targetUserId, [
+                'target_email' => $target->email,
+                'changed_by_admin' => true,
+            ]);
+
+            Logger::security('User password changed by Super Admin', [
+                'admin_id' => $adminUserId,
+                'target_id' => $targetUserId,
+            ]);
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Aggregated outbound HTTP method counts per user ID (safe metadata only).
+     */
+    private function getMethodBreakdownsForUsers(PDO $pdo, array $userIds): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $userIds), fn($id) => $id > 0));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare(
+            "SELECT `user_id`, UPPER(`method`) AS http_method, COUNT(*) AS cnt
+             FROM `request_history`
+             WHERE `user_id` IN ({$placeholders})
+             GROUP BY `user_id`, UPPER(`method`)
+             ORDER BY cnt DESC"
+        );
+        $stmt->execute($ids);
+
+        $map = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $uid = (int) $row['user_id'];
+            $map[$uid][(string) $row['http_method']] = (int) $row['cnt'];
+        }
+
+        return $map;
     }
 
     public function getAuditLogs(int $page = 1, int $perPage = 25): array

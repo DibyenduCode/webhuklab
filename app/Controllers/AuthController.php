@@ -91,10 +91,11 @@ final class AuthController extends Controller
         ]);
 
         try {
-            $this->authService->login($validated['email'], $validated['password']);
+            $user = $this->authService->login($validated['email'], $validated['password']);
             unset($_SESSION['_flash_errors'], $_SESSION['_old_input']);
 
-            return $this->redirect(Config::get('app.url') . '/dashboard');
+            $target = $user->role === 'super_admin' ? '/admin' : '/dashboard';
+            return $this->redirect(Config::get('app.url') . $target);
         } catch (Throwable $e) {
             $_SESSION['_flash_errors'] = ['auth' => [$e->getMessage()]];
             $_SESSION['_old_input'] = ['email' => $validated['email']];
@@ -150,10 +151,11 @@ final class AuthController extends Controller
         ]);
 
         try {
-            $this->authService->loginWithOtp($validated['email'], $validated['otp']);
+            $user = $this->authService->loginWithOtp($validated['email'], $validated['otp']);
             unset($_SESSION['_flash_errors'], $_SESSION['_otp_login_email'], $_SESSION['_dev_login_otp']);
 
-            return $this->redirect(Config::get('app.url') . '/dashboard');
+            $target = $user->role === 'super_admin' ? '/admin' : '/dashboard';
+            return $this->redirect(Config::get('app.url') . $target);
         } catch (Throwable $e) {
             $_SESSION['_flash_errors'] = ['otp' => [$e->getMessage()]];
             return $this->redirect(Config::get('app.url') . '/login/otp?email=' . urlencode($validated['email']));

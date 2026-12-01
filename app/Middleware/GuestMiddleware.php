@@ -19,7 +19,9 @@ final class GuestMiddleware implements MiddlewareInterface
                 return (new Response())->error('Already authenticated.', 'ALREADY_AUTHENTICATED', 400);
             }
             $appUrl = Config::get('app.url', '');
-            return (new Response())->redirect($appUrl . '/dashboard');
+            $role = $_SESSION['user_role'] ?? 'user';
+            $target = $role === 'super_admin' ? '/admin' : '/dashboard';
+            return (new Response())->redirect($appUrl . $target);
         }
 
         return $next($request);

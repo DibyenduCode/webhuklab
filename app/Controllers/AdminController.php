@@ -55,6 +55,10 @@ final class AdminController extends Controller
     public function showUserDetail(Request $request): Response
     {
         $targetUserId = (int) $request->param('id');
+        $errors = $_SESSION['_flash_errors'] ?? [];
+        $successMsg = $_SESSION['_flash_success'] ?? null;
+        $errorMsg = $_SESSION['_flash_error'] ?? null;
+        unset($_SESSION['_flash_errors'], $_SESSION['_flash_success'], $_SESSION['_flash_error']);
 
         try {
             $data = $this->adminService->getUserDetail($targetUserId);
@@ -63,6 +67,11 @@ final class AdminController extends Controller
                 'user' => $request->getUser(),
                 'targetUser' => $data['user'],
                 'aggregateUsage' => $data['aggregate_usage'],
+                'requestTypes' => $data['request_types'] ?? ['outbound' => [], 'inbound' => []],
+                'statusBreakdown' => $data['status_breakdown'] ?? ['2xx' => 0, '4xx' => 0, '5xx' => 0, 'errors' => 0],
+                'errors' => $errors,
+                'successMsg' => $successMsg,
+                'errorMsg' => $errorMsg,
             ]);
         } catch (Throwable $e) {
             $_SESSION['_flash_error'] = 'User not found.';
@@ -84,6 +93,29 @@ final class AdminController extends Controller
         }
 
         return $this->redirect(Config::get('app.url') . '/admin/users');
+    }
+
+    public function changeUserPassword(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $targetUserId = (int) $request->param('id');
+
+        $password = (string) $request->input('password', '');
+        $confirm = (string) $request->input('password_confirmation', '');
+
+        if ($password !== $confirm) {
+            $_SESSION['_flash_errors'] = ['password' => ['Password confirmation does not match.']];
+            return $this->redirect(Config::get('app.url') . '/admin/users/' . $targetUserId);
+        }
+
+        try {
+            $this->adminService->changeUserPassword($admin->id, $targetUserId, $password);
+            $_SESSION['_flash_success'] = 'User password has been updated successfully.';
+        } catch (Throwable $e) {
+            $_SESSION['_flash_errors'] = ['password' => [$e->getMessage()]];
+        }
+
+        return $this->redirect(Config::get('app.url') . '/admin/users/' . $targetUserId);
     }
 
     public function showAuditLogs(Request $request): Response
@@ -236,6 +268,20 @@ final class AdminController extends Controller
             return $this->success(null, 'User status updated');
         } catch (Throwable $e) {
             return $this->error($e->getMessage(), 'STATUS_UPDATE_FAILED', 422);
+        }
+    }
+
+    public function apiChangeUserPassword(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $targetUserId = (int) $request->param('id');
+        $newPassword = (string) $request->input('password', '');
+
+        try {
+            $this->adminService->changeUserPassword($admin->id, $targetUserId, $newPassword);
+            return $this->success(null, 'User password updated');
+        } catch (Throwable $e) {
+            return $this->error($e->getMessage(), 'PASSWORD_UPDATE_FAILED', 422);
         }
     }
 

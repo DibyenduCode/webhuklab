@@ -66,13 +66,35 @@
             <div class="flex items-center justify-between h-16">
                 <!-- Brand & Logo -->
                 <div class="flex items-center gap-6">
-                    <a href="<?= \App\Core\View::escape($appUrl) ?>/dashboard" class="flex items-center">
+                    <a href="<?= \App\Core\View::escape($appUrl) ?><?= $role === 'super_admin' ? '/admin' : ($user ? '/dashboard' : '/') ?>" class="flex items-center">
                         <img src="<?= \App\Core\View::escape($appUrl) ?>/assets/images/logo.png" alt="WebhookLab" class="h-8 sm:h-9 w-auto object-contain">
                     </a>
 
                     <?php if (!empty($user)): ?>
                     <!-- Desktop Nav Links -->
                     <nav class="hidden md:flex items-center space-x-1" aria-label="Main Navigation">
+                        <?php if ($role === 'super_admin'): ?>
+                        <span class="mr-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span>
+                            Super Admin
+                        </span>
+                        <a href="<?= \App\Core\View::escape($appUrl) ?>/admin"
+                           class="px-3 py-2 rounded-md text-sm font-medium transition <?= $currentPath === '/admin' ? 'bg-purple-50 text-purple-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' ?>">
+                            Dashboard
+                        </a>
+                        <a href="<?= \App\Core\View::escape($appUrl) ?>/admin/users"
+                           class="px-3 py-2 rounded-md text-sm font-medium transition <?= str_contains($currentPath, '/admin/users') ? 'bg-purple-50 text-purple-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' ?>">
+                            Users &amp; Activity
+                        </a>
+                        <a href="<?= \App\Core\View::escape($appUrl) ?>/admin/smtp"
+                           class="px-3 py-2 rounded-md text-sm font-medium transition <?= str_contains($currentPath, '/admin/smtp') ? 'bg-purple-50 text-purple-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' ?>">
+                            SMTP &amp; Email
+                        </a>
+                        <a href="<?= \App\Core\View::escape($appUrl) ?>/admin/audit-logs"
+                           class="px-3 py-2 rounded-md text-sm font-medium transition <?= str_contains($currentPath, '/admin/audit-logs') ? 'bg-purple-50 text-purple-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' ?>">
+                            Audit Logs
+                        </a>
+                        <?php else: ?>
                         <a href="<?= \App\Core\View::escape($appUrl) ?>/dashboard"
                            class="px-3 py-2 rounded-md text-sm font-medium transition <?= str_contains($currentPath, '/dashboard') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' ?>">
                             Dashboard
@@ -92,15 +114,6 @@
                         <a href="<?= \App\Core\View::escape($appUrl) ?>/collections"
                            class="px-3 py-2 rounded-md text-sm font-medium transition <?= str_contains($currentPath, '/collections') ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' ?>">
                             Collections
-                        </a>
-
-                        <?php if ($role === 'super_admin'): ?>
-                        <a href="<?= \App\Core\View::escape($appUrl) ?>/admin"
-                           class="px-3 py-2 rounded-md text-sm font-medium transition <?= str_contains($currentPath, '/admin') ? 'bg-purple-50 text-purple-700 font-semibold border border-purple-200' : 'text-purple-600 hover:text-purple-900 hover:bg-purple-50' ?>">
-                            <span class="inline-flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-purple-600"></span>
-                                Super Admin
-                            </span>
                         </a>
                         <?php endif; ?>
                     </nav>
@@ -143,13 +156,17 @@
         <?php if (!empty($user)): ?>
         <!-- Mobile Navigation Row -->
         <div class="md:hidden border-t border-slate-200 px-4 py-2 flex items-center justify-around bg-slate-50 text-xs font-medium text-slate-600">
-            <a href="<?= \App\Core\View::escape($appUrl) ?>/dashboard" class="<?= str_contains($currentPath, '/dashboard') ? 'text-blue-600 font-bold' : '' ?>">Dashboard</a>
-            <a href="<?= \App\Core\View::escape($appUrl) ?>/requests/new" class="<?= str_contains($currentPath, '/requests') ? 'text-blue-600 font-bold' : '' ?>">New</a>
-            <a href="<?= \App\Core\View::escape($appUrl) ?>/history" class="<?= str_contains($currentPath, '/history') ? 'text-blue-600 font-bold' : '' ?>">History</a>
-            <a href="<?= \App\Core\View::escape($appUrl) ?>/catchers" class="<?= str_contains($currentPath, '/catchers') ? 'text-blue-600 font-bold' : '' ?>">Catchers</a>
-            <a href="<?= \App\Core\View::escape($appUrl) ?>/collections" class="<?= str_contains($currentPath, '/collections') ? 'text-blue-600 font-bold' : '' ?>">Collections</a>
             <?php if ($role === 'super_admin'): ?>
-                <a href="<?= \App\Core\View::escape($appUrl) ?>/admin" class="text-purple-600 font-bold">Admin</a>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/admin" class="<?= $currentPath === '/admin' ? 'text-purple-700 font-bold' : '' ?>">Overview</a>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/admin/users" class="<?= str_contains($currentPath, '/admin/users') ? 'text-purple-700 font-bold' : '' ?>">Users</a>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/admin/smtp" class="<?= str_contains($currentPath, '/admin/smtp') ? 'text-purple-700 font-bold' : '' ?>">SMTP</a>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/admin/audit-logs" class="<?= str_contains($currentPath, '/admin/audit-logs') ? 'text-purple-700 font-bold' : '' ?>">Audit</a>
+            <?php else: ?>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/dashboard" class="<?= str_contains($currentPath, '/dashboard') ? 'text-blue-600 font-bold' : '' ?>">Dashboard</a>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/requests/new" class="<?= str_contains($currentPath, '/requests') ? 'text-blue-600 font-bold' : '' ?>">New</a>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/history" class="<?= str_contains($currentPath, '/history') ? 'text-blue-600 font-bold' : '' ?>">History</a>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/catchers" class="<?= str_contains($currentPath, '/catchers') ? 'text-blue-600 font-bold' : '' ?>">Catchers</a>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/collections" class="<?= str_contains($currentPath, '/collections') ? 'text-blue-600 font-bold' : '' ?>">Collections</a>
             <?php endif; ?>
         </div>
         <?php endif; ?>
