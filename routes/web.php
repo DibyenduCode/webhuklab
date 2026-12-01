@@ -32,11 +32,19 @@ $router->group(['middleware' => [GuestMiddleware::class]], function ($router) {
     $router->post('/register', [AuthController::class, 'register'], [CsrfMiddleware::class]);
     $router->get('/login', [AuthController::class, 'showLogin']);
     $router->post('/login', [AuthController::class, 'login'], [CsrfMiddleware::class]);
+    $router->get('/login/otp', [AuthController::class, 'showLoginOtp']);
+    $router->post('/login/otp/send', [AuthController::class, 'sendLoginOtp'], [CsrfMiddleware::class]);
+    $router->post('/login/otp/verify', [AuthController::class, 'verifyLoginOtp'], [CsrfMiddleware::class]);
     $router->get('/forgot-password', [AuthController::class, 'showForgotPassword']);
     $router->post('/forgot-password', [AuthController::class, 'forgotPassword'], [CsrfMiddleware::class]);
     $router->get('/reset-password', [AuthController::class, 'showResetPassword']);
     $router->post('/reset-password', [AuthController::class, 'resetPassword'], [CsrfMiddleware::class]);
 });
+
+// Email Verification via OTP (accessible both before and during verification session)
+$router->get('/verify-email', [AuthController::class, 'showVerifyEmail']);
+$router->post('/verify-email', [AuthController::class, 'verifyEmail'], [CsrfMiddleware::class]);
+$router->post('/verify-email/resend', [AuthController::class, 'resendVerificationOtp'], [CsrfMiddleware::class]);
 
 // Authenticated Routes
 $router->group(['middleware' => [AuthMiddleware::class]], function ($router) {
@@ -81,6 +89,9 @@ $router->group(['middleware' => [AuthMiddleware::class, AdminMiddleware::class]]
     $router->get('/admin/users', [AdminController::class, 'showUsers']);
     $router->get('/admin/users/{id}', [AdminController::class, 'showUserDetail']);
     $router->post('/admin/users/{id}/status', [AdminController::class, 'updateStatus'], [CsrfMiddleware::class]);
+    $router->get('/admin/smtp', [AdminController::class, 'showSmtpSettings']);
+    $router->post('/admin/smtp', [AdminController::class, 'saveSmtpSettings'], [CsrfMiddleware::class]);
+    $router->post('/admin/smtp/test', [AdminController::class, 'testSmtpSettings'], [CsrfMiddleware::class]);
     $router->get('/admin/audit-logs', [AdminController::class, 'showAuditLogs']);
 });
 

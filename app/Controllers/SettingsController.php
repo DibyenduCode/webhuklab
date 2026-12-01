@@ -24,12 +24,16 @@ final class SettingsController extends Controller
     public function showProfile(Request $request): Response
     {
         $user = $request->getUser();
+        $errors = $_SESSION['_flash_errors'] ?? [];
+        $successMsg = $_SESSION['_flash_success'] ?? null;
+        unset($_SESSION['_flash_errors'], $_SESSION['_flash_success']);
 
         return $this->view('settings/profile', [
             'pageTitle' => 'Account Settings',
-            'user' => $user,
-            'errors' => $_SESSION['_flash_errors'] ?? [],
-            'successMsg' => $_SESSION['_flash_success'] ?? null,
+            'profileUser' => $user,
+            'errors' => $errors,
+            'successMsg' => $successMsg,
+            'smtpConfigured' => (new \App\Services\MailerService())->isConfigured(),
         ]);
     }
 

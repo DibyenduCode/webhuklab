@@ -40,11 +40,15 @@
                     class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
             </div>
 
-            <div class="pt-2">
+            <div class="pt-2 space-y-2.5">
                 <button type="submit"
                     class="btn-press w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-xs transition">
                     Sign In
                 </button>
+                <a href="<?= \App\Core\View::escape($appUrl) ?>/login/otp"
+                   class="btn-press block text-center w-full py-2.5 px-4 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold rounded-xl text-xs transition">
+                    Sign in with 6-Digit Email OTP
+                </a>
             </div>
         </form>
 

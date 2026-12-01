@@ -8,6 +8,7 @@ use App\Core\Config;
 use App\Core\Database;
 use App\Core\Logger;
 use App\Models\AdminAuditLog;
+use App\Models\SystemSetting;
 use App\Models\User;
 use PDO;
 use RuntimeException;
@@ -197,6 +198,98 @@ final class AdminService
     public function getAuditLogs(int $page = 1, int $perPage = 25): array
     {
         return AdminAuditLog::listLogs($page, $perPage);
+    }
+
+    public function getSmtpSettings(): array
+    {
+        return SystemSetting::getSafeSmtpConfig();
+    }
+
+    public function updateSmtpSettings(int $adminUserId, array $data): array
+    {
+        $enabled = !empty($data['enabled']);
+        $host = trim((string) ($data['host'] ?? ''));
+        $port = (int) ($data['port'] ?? 587);
+        $encryption = (string) ($data['encryption'] ?? 'tls');
+        $fromEmail = strtolower(trim((string) ($data['from_email'] ?? '')));
+
+        if (!in_array($encryption, ['tls', 'ssl', 'none'], true)) {
+            throw new RuntimeException('Invalid SMTP encryption mode. Allowed: tls, ssl, none.');
+        }
+
+        if ($port < 1 || $port > 65535) {
+            throw new RuntimeException('SMTP port must be between 1 and 65535.');
+        }
+
+        if ($enabled) {
+            if ($host === '') {
+                throw new RuntimeException('SMTP Host is required when SMTP is enabled.');
+            }
+            if (!filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
+                throw new RuntimeException('A valid Sender (From) Email address is required when SMTP is enabled.');
+            }
+        } elseif ($fromEmail !== '' && !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('Sender (From) Email address format is invalid.');
+        }
+
+        SystemSetting::saveSmtpConfig($data, $adminUserId);
+
+        AdminAuditLog::log($adminUserId, 'smtp_settings_updated', null, [
+            'enabled' => $enabled,
+            'host' => $host,
+            'port' => $port,
+            'encryption' => $encryption,
+            'from_email' => $fromEmail,
+            'send_welcome' => !empty($data['send_welcome']),
+            'require_verification' => !empty($data['require_verification']),
+        ]);
+
+        Logger::security('SMTP settings updated by Super Admin', [
+            'admin_id' => $adminUserId,
+            'enabled' => $enabled,
+            'host' => $host,
+            'port' => $port,
+            'from_email' => $fromEmail,
+        ]);
+
+        return SystemSetting::getSafeSmtpConfig();
+    }
+
+    public function testSmtpSettings(int $adminUserId, string $recipientEmail, ?array $overrideInput = null): array
+    {
+        $recipient = strtolower(trim($recipientEmail));
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('Please enter a valid recipient email address for the test email.');
+        }
+
+        $stored = SystemSetting::getSmtpConfig();
+        $testCfg = $stored;
+
+        if ($overrideInput !== null) {
+            $testCfg['host'] = trim((string) ($overrideInput['host'] ?? $stored['host']));
+            $testCfg['port'] = (int) ($overrideInput['port'] ?? $stored['port']) ?: 587;
+            $testCfg['encryption'] = (string) ($overrideInput['encryption'] ?? $stored['encryption']);
+            $testCfg['username'] = trim((string) ($overrideInput['username'] ?? $stored['username']));
+            $testCfg['from_email'] = strtolower(trim((string) ($overrideInput['from_email'] ?? $stored['from_email'])));
+            $testCfg['from_name'] = trim((string) ($overrideInput['from_name'] ?? $stored['from_name'])) ?: 'WebhookLab';
+            $testCfg['allow_self_signed'] = !empty($overrideInput['allow_self_signed']);
+
+            if (isset($overrideInput['password']) && (string) $overrideInput['password'] !== '') {
+                $testCfg['password'] = (string) $overrideInput['password'];
+            }
+        }
+
+        $mailer = new MailerService();
+        $result = $mailer->sendTestEmail($recipient, $testCfg);
+
+        AdminAuditLog::log($adminUserId, 'smtp_test_executed', null, [
+            'recipient' => $recipient,
+            'host' => $testCfg['host'] ?? '',
+            'port' => $testCfg['port'] ?? 0,
+            'success' => $result['success'],
+        ]);
+
+        return $result;
     }
 
     private function formatBytes(int $bytes): string

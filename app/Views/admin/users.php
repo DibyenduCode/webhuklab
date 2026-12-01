@@ -19,19 +19,7 @@
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="border-b border-slate-200 mb-6">
-        <nav class="-mb-px flex space-x-6 text-xs sm:text-sm">
-            <a href="<?= \App\Core\View::escape($appUrl) ?>/admin" class="border-b-2 border-transparent pb-3 px-1 font-medium text-slate-500 hover:text-slate-800 hover:border-slate-300 transition">
-                Overview &amp; Metrics
-            </a>
-            <a href="<?= \App\Core\View::escape($appUrl) ?>/admin/users" class="border-b-2 border-purple-600 pb-3 px-1 font-bold text-purple-700">
-                Users &amp; Accounts
-            </a>
-            <a href="<?= \App\Core\View::escape($appUrl) ?>/admin/audit-logs" class="border-b-2 border-transparent pb-3 px-1 font-medium text-slate-500 hover:text-slate-800 hover:border-slate-300 transition">
-                Security Audit Logs
-            </a>
-        </nav>
-    </div>
+    <?php $activeTab = 'users'; require __DIR__ . '/_nav.php'; ?>
 
     <!-- Filters -->
     <div class="card-lift bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs mb-6">

@@ -101,6 +101,97 @@ final class AdminController extends Controller
         ]);
     }
 
+    public function showSmtpSettings(Request $request): Response
+    {
+        $smtp = $this->adminService->getSmtpSettings();
+        $errors = $_SESSION['_flash_errors'] ?? [];
+        $successMsg = $_SESSION['_flash_success'] ?? null;
+        $errorMsg = $_SESSION['_flash_error'] ?? null;
+        unset($_SESSION['_flash_errors'], $_SESSION['_flash_success'], $_SESSION['_flash_error']);
+
+        $admin = $request->getUser();
+
+        return $this->view('admin/smtp', [
+            'pageTitle' => 'SMTP & Email Setup',
+            'user' => $admin,
+            'adminEmail' => $admin ? $admin->email : '',
+            'smtp' => $smtp,
+            'errors' => $errors,
+            'successMsg' => $successMsg,
+            'errorMsg' => $errorMsg,
+        ]);
+    }
+
+    public function saveSmtpSettings(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $data = [
+            'enabled' => (bool) $request->input('enabled', false),
+            'host' => (string) $request->input('host', ''),
+            'port' => (int) $request->input('port', 587),
+            'encryption' => (string) $request->input('encryption', 'tls'),
+            'username' => (string) $request->input('username', ''),
+            'password' => (string) $request->input('password', ''),
+            'clear_password' => (bool) $request->input('clear_password', false),
+            'from_email' => (string) $request->input('from_email', ''),
+            'from_name' => (string) $request->input('from_name', 'WebhookLab'),
+            'send_welcome' => (bool) $request->input('send_welcome', false),
+            'require_verification' => (bool) $request->input('require_verification', false),
+            'allow_self_signed' => (bool) $request->input('allow_self_signed', false),
+        ];
+
+        try {
+            $this->adminService->updateSmtpSettings($admin->id, $data);
+            $_SESSION['_flash_success'] = 'SMTP configuration saved securely.';
+        } catch (Throwable $e) {
+            $_SESSION['_flash_errors'] = ['smtp' => [$e->getMessage()]];
+        }
+
+        return $this->redirect(Config::get('app.url') . '/admin/smtp');
+    }
+
+    public function testSmtpSettings(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $recipient = (string) $request->input('test_email', $admin->email ?? '');
+
+        $override = null;
+        if ($request->input('host') !== null) {
+            $override = [
+                'host' => (string) $request->input('host', ''),
+                'port' => (int) $request->input('port', 587),
+                'encryption' => (string) $request->input('encryption', 'tls'),
+                'username' => (string) $request->input('username', ''),
+                'password' => (string) $request->input('password', ''),
+                'from_email' => (string) $request->input('from_email', ''),
+                'from_name' => (string) $request->input('from_name', 'WebhookLab'),
+                'allow_self_signed' => (bool) $request->input('allow_self_signed', false),
+            ];
+        }
+
+        try {
+            $result = $this->adminService->testSmtpSettings($admin->id, $recipient, $override);
+            if ($request->isJson() || $request->isAjax()) {
+                return $result['success']
+                    ? $this->success($result, $result['message'])
+                    : $this->error($result['message'], 'SMTP_TEST_FAILED', 422);
+            }
+
+            if ($result['success']) {
+                $_SESSION['_flash_success'] = $result['message'];
+            } else {
+                $_SESSION['_flash_error'] = 'SMTP test failed: ' . $result['message'];
+            }
+        } catch (Throwable $e) {
+            if ($request->isJson() || $request->isAjax()) {
+                return $this->error($e->getMessage(), 'SMTP_TEST_ERROR', 422);
+            }
+            $_SESSION['_flash_error'] = $e->getMessage();
+        }
+
+        return $this->redirect(Config::get('app.url') . '/admin/smtp');
+    }
+
     // --- API Endpoints ---
 
     public function apiOverview(Request $request): Response
@@ -155,5 +246,51 @@ final class AdminController extends Controller
         $logs = $this->adminService->getAuditLogs($page, $perPage);
 
         return $this->success($logs, 'Audit logs retrieved');
+    }
+
+    public function apiGetSmtpSettings(Request $request): Response
+    {
+        return $this->success($this->adminService->getSmtpSettings(), 'SMTP settings retrieved');
+    }
+
+    public function apiSaveSmtpSettings(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $data = [
+            'enabled' => (bool) $request->input('enabled', false),
+            'host' => (string) $request->input('host', ''),
+            'port' => (int) $request->input('port', 587),
+            'encryption' => (string) $request->input('encryption', 'tls'),
+            'username' => (string) $request->input('username', ''),
+            'password' => (string) $request->input('password', ''),
+            'clear_password' => (bool) $request->input('clear_password', false),
+            'from_email' => (string) $request->input('from_email', ''),
+            'from_name' => (string) $request->input('from_name', 'WebhookLab'),
+            'send_welcome' => (bool) $request->input('send_welcome', true),
+            'require_verification' => (bool) $request->input('require_verification', false),
+            'allow_self_signed' => (bool) $request->input('allow_self_signed', false),
+        ];
+
+        try {
+            $saved = $this->adminService->updateSmtpSettings($admin->id, $data);
+            return $this->success($saved, 'SMTP settings saved');
+        } catch (Throwable $e) {
+            return $this->error($e->getMessage(), 'SMTP_SAVE_FAILED', 422);
+        }
+    }
+
+    public function apiTestSmtpSettings(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $recipient = (string) $request->input('test_email', $admin->email ?? '');
+
+        try {
+            $result = $this->adminService->testSmtpSettings($admin->id, $recipient);
+            return $result['success']
+                ? $this->success($result, $result['message'])
+                : $this->error($result['message'], 'SMTP_TEST_FAILED', 422);
+        } catch (Throwable $e) {
+            return $this->error($e->getMessage(), 'SMTP_TEST_FAILED', 422);
+        }
     }
 }

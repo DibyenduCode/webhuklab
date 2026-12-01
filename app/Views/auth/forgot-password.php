@@ -5,13 +5,21 @@
                 <img src="<?= \App\Core\View::escape($appUrl) ?>/assets/images/logo.png" alt="WebhookLab" class="h-10 mx-auto w-auto object-contain">
             </a>
             <h2 class="text-2xl font-black text-slate-900 tracking-tight">Reset your password</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Enter your registered email address to receive a reset link</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Enter your registered email address to receive a reset link &amp; 6-digit OTP</p>
         </div>
 
         <?php if (!empty($successMsg)): ?>
-            <div class="mb-5 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm rounded-xl flex items-center gap-2">
-                <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
-                <span><?= \App\Core\View::escape($successMsg) ?></span>
+            <div class="mb-5 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm rounded-xl space-y-2">
+                <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                    <span><?= \App\Core\View::escape($successMsg) ?></span>
+                </div>
+                <div>
+                    <a href="<?= \App\Core\View::escape($appUrl) ?>/reset-password<?= !empty($resetEmail) ? '?email=' . urlencode((string) $resetEmail) : '' ?>"
+                       class="inline-block text-xs font-bold text-emerald-900 underline underline-offset-2">
+                        Have your 6-digit OTP? Enter OTP to reset password &rarr;
+                    </a>
+                </div>
             </div>
         <?php endif; ?>
 
@@ -32,14 +40,14 @@
 
             <div>
                 <label for="email" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Address</label>
-                <input type="email" id="email" name="email" required
+                <input type="email" id="email" name="email" required value="<?= \App\Core\View::escape($resetEmail ?? '') ?>"
                     class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
             </div>
 
             <div class="pt-2">
                 <button type="submit"
                     class="btn-press w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-xs transition">
-                    Send Reset Link
+                    Send Reset Link &amp; OTP
                 </button>
             </div>
         </form>

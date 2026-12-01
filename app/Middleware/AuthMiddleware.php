@@ -7,6 +7,7 @@ namespace App\Middleware;
 use App\Core\Config;
 use App\Core\Request;
 use App\Core\Response;
+use App\Models\SystemSetting;
 use App\Models\User;
 
 final class AuthMiddleware implements MiddlewareInterface
@@ -32,6 +33,24 @@ final class AuthMiddleware implements MiddlewareInterface
             }
             $appUrl = Config::get('app.url', '');
             return (new Response())->redirect($appUrl . '/login');
+        }
+
+        // Enforce email verification OTP when enabled by Super Admin
+        if (
+            $user->role !== 'super_admin'
+            && $user->email_verified_at === null
+            && SystemSetting::isEmailVerificationRequired()
+        ) {
+            $path = $request->getPath();
+            $allowedPaths = ['/verify-email', '/verify-email/resend', '/logout', '/api/auth/logout'];
+
+            if (!in_array($path, $allowedPaths, true)) {
+                if ($request->isJson() || $request->isAjax() || str_starts_with($path, '/api/')) {
+                    return (new Response())->error('Please verify your email address via OTP before continuing.', 'EMAIL_NOT_VERIFIED', 403);
+                }
+                $appUrl = Config::get('app.url', '');
+                return (new Response())->redirect($appUrl . '/verify-email?email=' . urlencode($user->email));
+            }
         }
 
         $request->setUser($user);

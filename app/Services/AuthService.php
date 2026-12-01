@@ -5,12 +5,21 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Logger;
+use App\Models\EmailOtp;
 use App\Models\PasswordResetToken;
+use App\Models\SystemSetting;
 use App\Models\User;
 use RuntimeException;
 
 final class AuthService
 {
+    private MailerService $mailer;
+
+    public function __construct(?MailerService $mailer = null)
+    {
+        $this->mailer = $mailer ?? new MailerService();
+    }
+
     public function register(string $name, string $email, string $password): User
     {
         $normalizedEmail = strtolower(trim($email));
@@ -30,6 +39,17 @@ final class AuthService
         ]);
 
         Logger::info('User registered successfully', ['user_id' => $user->id, 'email' => $user->email]);
+
+        if ($this->mailer->isConfigured()) {
+            $smtpConfig = SystemSetting::getSmtpConfig();
+            $otp = EmailOtp::createOtp($user->id, $user->email, EmailOtp::PURPOSE_EMAIL_VERIFICATION, 600);
+
+            if (!empty($smtpConfig['send_welcome'])) {
+                $this->mailer->sendWelcomeEmail($user, $otp);
+            } elseif (!empty($smtpConfig['require_verification'])) {
+                $this->mailer->sendOtpEmail($user->email, $user->name, $otp, EmailOtp::PURPOSE_EMAIL_VERIFICATION);
+            }
+        }
 
         return $user;
     }
@@ -64,6 +84,98 @@ final class AuthService
         Logger::info('User logged in', ['user_id' => $user->id]);
 
         return $user;
+    }
+
+    public function sendLoginOtp(string $email): ?string
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $user = User::findByEmail($normalizedEmail);
+
+        if ($user === null || $user->status !== 'active') {
+            return null;
+        }
+
+        $otp = EmailOtp::createOtp($user->id, $user->email, EmailOtp::PURPOSE_LOGIN_OTP, 600);
+
+        if ($this->mailer->isConfigured()) {
+            $this->mailer->sendOtpEmail($user->email, $user->name, $otp, EmailOtp::PURPOSE_LOGIN_OTP);
+        }
+
+        Logger::info('Login OTP issued', ['user_id' => $user->id]);
+
+        return $otp;
+    }
+
+    public function loginWithOtp(string $email, string $otp): User
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $consumed = EmailOtp::verifyAndConsume($normalizedEmail, EmailOtp::PURPOSE_LOGIN_OTP, $otp);
+
+        if ($consumed === null) {
+            Logger::warning('Invalid or expired login OTP', ['email' => $normalizedEmail]);
+            throw new RuntimeException('Invalid or expired 6-digit OTP code.');
+        }
+
+        $user = User::findByEmail($normalizedEmail);
+        if ($user === null) {
+            throw new RuntimeException('Account not found.');
+        }
+
+        if ($user->status === 'suspended') {
+            Logger::warning('Suspended user tried OTP login', ['user_id' => $user->id]);
+            throw new RuntimeException('Your account has been suspended. Please contact support.');
+        }
+
+        if ($user->email_verified_at === null) {
+            User::markEmailVerified($user->id);
+            $user = User::findById($user->id) ?? $user;
+        }
+
+        User::updateLastLogin($user->id);
+        $this->startUserSession($user);
+
+        Logger::info('User logged in via Email OTP', ['user_id' => $user->id]);
+
+        return $user;
+    }
+
+    public function sendVerificationOtp(User $user): ?string
+    {
+        $otp = EmailOtp::createOtp($user->id, $user->email, EmailOtp::PURPOSE_EMAIL_VERIFICATION, 600);
+
+        if ($this->mailer->isConfigured()) {
+            $this->mailer->sendOtpEmail($user->email, $user->name, $otp, EmailOtp::PURPOSE_EMAIL_VERIFICATION);
+        }
+
+        Logger::info('Email verification OTP issued', ['user_id' => $user->id]);
+
+        return $otp;
+    }
+
+    public function verifyEmailOtp(string $email, string $otp): User
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $consumed = EmailOtp::verifyAndConsume($normalizedEmail, EmailOtp::PURPOSE_EMAIL_VERIFICATION, $otp);
+
+        if ($consumed === null) {
+            throw new RuntimeException('Invalid or expired verification OTP code.');
+        }
+
+        $user = User::findByEmail($normalizedEmail);
+        if ($user === null || $user->status !== 'active') {
+            throw new RuntimeException('Account not found or inactive.');
+        }
+
+        User::markEmailVerified($user->id);
+        $updatedUser = User::findById($user->id) ?? $user;
+
+        if (isset($_SESSION['user_id']) && (int) $_SESSION['user_id'] === $updatedUser->id) {
+            $_SESSION['user'] = $updatedUser->toSafeArray();
+        }
+
+        Logger::info('User email verified via OTP', ['user_id' => $updatedUser->id]);
+
+        return $updatedUser;
     }
 
     public function startUserSession(User $user): void
@@ -110,6 +222,12 @@ final class AuthService
         }
 
         $rawToken = PasswordResetToken::createToken($user->id);
+        $otp = EmailOtp::createOtp($user->id, $user->email, EmailOtp::PURPOSE_PASSWORD_RESET, 600);
+
+        if ($this->mailer->isConfigured()) {
+            $this->mailer->sendPasswordResetEmail($user, $rawToken, $otp);
+        }
+
         Logger::info('Password reset requested', ['user_id' => $user->id]);
 
         return $rawToken;
@@ -132,7 +250,29 @@ final class AuthService
         User::update($userId, ['password_hash' => $newHash]);
         PasswordResetToken::markAsUsed((int) $record['id']);
 
-        Logger::info('Password reset completed', ['user_id' => $userId]);
+        Logger::info('Password reset completed via link', ['user_id' => $userId]);
+
+        return true;
+    }
+
+    public function resetPasswordWithOtp(string $email, string $otp, string $newPassword): bool
+    {
+        $normalizedEmail = strtolower(trim($email));
+        $consumed = EmailOtp::verifyAndConsume($normalizedEmail, EmailOtp::PURPOSE_PASSWORD_RESET, $otp);
+
+        if ($consumed === null) {
+            throw new RuntimeException('Invalid or expired 6-digit password reset OTP.');
+        }
+
+        $user = User::findByEmail($normalizedEmail);
+        if ($user === null || $user->status !== 'active') {
+            throw new RuntimeException('Account not found or inactive.');
+        }
+
+        $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+        User::update($user->id, ['password_hash' => $newHash]);
+
+        Logger::info('Password reset completed via OTP', ['user_id' => $user->id]);
 
         return true;
     }
@@ -154,6 +294,7 @@ final class AuthService
                     throw new RuntimeException('This email is already in use by another account.');
                 }
                 $updateData['email'] = $normalizedEmail;
+                $updateData['email_verified_at'] = null;
             }
         }
 

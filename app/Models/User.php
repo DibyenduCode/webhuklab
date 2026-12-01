@@ -114,6 +114,12 @@ final class User
         return $stmt->execute([gmdate('Y-m-d H:i:s'), $id]);
     }
 
+    public static function markEmailVerified(int $id): bool
+    {
+        $now = gmdate('Y-m-d H:i:s');
+        return self::update($id, ['email_verified_at' => $now]);
+    }
+
     public static function deleteAccount(int $id): bool
     {
         $pdo = Database::getConnection();
@@ -129,6 +135,7 @@ final class User
             'email' => $this->email,
             'role' => $this->role,
             'status' => $this->status,
+            'email_verified_at' => $this->email_verified_at,
             'last_login_at' => $this->last_login_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
