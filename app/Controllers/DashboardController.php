@@ -8,6 +8,7 @@ use App\Core\Controller;
 use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
+use App\Services\PlanService;
 use PDO;
 use Throwable;
 
@@ -87,6 +88,7 @@ final class DashboardController extends Controller
             'stats' => $stats,
             'recentRequests' => $recentRequests,
             'recentEvents' => $recentEvents,
+            'quotaSummary' => (new PlanService())->getUserQuotaSummary($userId),
         ]);
     }
 }

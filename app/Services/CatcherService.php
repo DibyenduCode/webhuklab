@@ -27,6 +27,9 @@ final class CatcherService
         string $contentType = 'application/json',
         ?string $responseBody = null
     ): array {
+        // Enforce platform plan quota when Paid Plans mode is active
+        (new PlanService())->assertCanCreateCatcher($userId);
+
         // High-entropy 32-byte (64 hex chars) raw token
         $rawToken = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $rawToken);

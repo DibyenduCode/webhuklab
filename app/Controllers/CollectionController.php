@@ -10,6 +10,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Models\Collection;
 use App\Models\SavedRequest;
+use App\Services\PlanService;
 use Throwable;
 
 final class CollectionController extends Controller
@@ -111,6 +112,13 @@ final class CollectionController extends Controller
     public function apiCreateSavedRequest(Request $request): Response
     {
         $user = $request->getUser();
+
+        try {
+            (new PlanService())->assertCanCreateSavedRequest($user->id);
+        } catch (Throwable $e) {
+            return $this->error($e->getMessage(), 'QUOTA_EXCEEDED', 422);
+        }
+
         $validated = $this->validate($request, [
             'name' => 'required|min:2|max:160',
             'url' => 'required|url',

@@ -8,6 +8,7 @@ use App\Core\Config;
 use App\Core\Database;
 use App\Core\Logger;
 use App\Models\AdminAuditLog;
+use App\Models\Plan;
 use App\Models\SystemSetting;
 use App\Models\User;
 use PDO;
@@ -81,6 +82,7 @@ final class AdminService
         }
 
         return [
+            'platform_mode' => (new PlanService())->getPlatformMode(),
             'users' => [
                 'total' => $totalUsers,
                 'active' => $activeUsers,
@@ -139,13 +141,15 @@ final class AdminService
         $offset = ($page - 1) * $perPage;
 
         // Query only safe user metadata and aggregate counts - NEVER expose payloads or secrets!
-        $sql = "SELECT u.id, u.name, u.email, u.role, u.status, u.created_at, u.last_login_at,
+        $sql = "SELECT u.id, u.name, u.email, u.role, u.status, u.plan_id, p.name AS plan_name, p.slug AS plan_slug,
+                       u.created_at, u.last_login_at,
                        (SELECT COUNT(*) FROM `request_history` rh WHERE rh.user_id = u.id) AS outbound_count,
                        (SELECT COUNT(*) FROM `catcher_endpoints` ce WHERE ce.user_id = u.id) AS catcher_count,
                        (SELECT COUNT(*) FROM `captured_events` ev
                         INNER JOIN `catcher_endpoints` ce2 ON ce2.id = ev.catcher_endpoint_id
                         WHERE ce2.user_id = u.id) AS inbound_count
                 FROM `users` u
+                LEFT JOIN `plans` p ON p.id = u.plan_id
                 WHERE {$whereClause}
                 ORDER BY u.created_at DESC, u.id DESC
                 LIMIT {$perPage} OFFSET {$offset}";
@@ -233,8 +237,13 @@ final class AdminService
         $statusStmt->execute([$targetUserId]);
         $statusRow = $statusStmt->fetch(PDO::FETCH_ASSOC) ?: [];
 
+        $planService = new PlanService();
+
         return [
             'user' => $user->toSafeArray(),
+            'plan' => $planService->getEffectivePlanForUser($targetUserId),
+            'all_plans' => Plan::all(true),
+            'platform_mode' => $planService->getPlatformMode(),
             'aggregate_usage' => [
                 'outbound_requests' => $outboundCount,
                 'inbound_events' => $inboundEventsCount,

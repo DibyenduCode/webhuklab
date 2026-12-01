@@ -233,6 +233,38 @@
         </div>
     </div>
 
+    <?php if (($targetUser['role'] ?? '') !== 'super_admin'): ?>
+    <!-- Subscription Plan Assignment Card -->
+    <div class="card-lift bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+                <div class="flex items-center gap-2">
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Subscription Plan Assignment</h3>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold <?= ($platformMode ?? 'free') === 'paid' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' ?>">
+                        <?= ($platformMode ?? 'free') === 'paid' ? 'PAID PLANS ACTIVE' : 'FREE MODE (QUOTAS PAUSED)' ?>
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Assign a specific plan tier to this user. Limits are automatically enforced when Paid with Plans mode is enabled.</p>
+            </div>
+        </div>
+
+        <form action="<?= \App\Core\View::escape($appUrl) ?>/admin/users/<?= (int) ($targetUser['id'] ?? 0) ?>/plan" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-xl">
+            <input type="hidden" name="_csrf" value="<?= \App\Core\View::escape($csrfToken) ?>">
+            <select name="plan_id" class="flex-1 px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm font-mono bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <option value="">Default Starter Plan (Auto)</option>
+                <?php foreach ($allPlans ?? [] as $p): ?>
+                    <option value="<?= (int) $p['id'] ?>" <?= ((int) ($targetUser['plan_id'] ?? 0) === (int) $p['id']) ? 'selected' : '' ?>>
+                        <?= \App\Core\View::escape($p['name']) ?> ($<?= number_format((float) $p['price_monthly'], 2) ?>/mo &bull; <?= (int) $p['monthly_outbound_limit'] < 0 ? 'Unlimited' : number_format((int) $p['monthly_outbound_limit']) . ' reqs/mo' ?>)
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn-press px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition shrink-0">
+                Assign Plan
+            </button>
+        </form>
+    </div>
+    <?php endif; ?>
+
     <!-- Strict Payload Privacy Guarantee -->
     <div class="bg-purple-50/60 border border-purple-200/80 rounded-2xl p-6 sm:p-7 shadow-xs">
         <div class="flex items-start gap-3.5">

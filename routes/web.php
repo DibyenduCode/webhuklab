@@ -95,6 +95,12 @@ $router->group(['middleware' => [AuthMiddleware::class, AdminMiddleware::class]]
     $router->get('/admin/users/{id}', [AdminController::class, 'showUserDetail']);
     $router->post('/admin/users/{id}/status', [AdminController::class, 'updateStatus'], [CsrfMiddleware::class]);
     $router->post('/admin/users/{id}/password', [AdminController::class, 'changeUserPassword'], [CsrfMiddleware::class]);
+    $router->post('/admin/users/{id}/plan', [AdminController::class, 'assignUserPlan'], [CsrfMiddleware::class]);
+    $router->get('/admin/plans', [AdminController::class, 'showPlans']);
+    $router->post('/admin/plans/mode', [AdminController::class, 'updatePlatformMode'], [CsrfMiddleware::class]);
+    $router->post('/admin/plans/create', [AdminController::class, 'createPlan'], [CsrfMiddleware::class]);
+    $router->post('/admin/plans/{id}/update', [AdminController::class, 'updatePlan'], [CsrfMiddleware::class]);
+    $router->post('/admin/plans/{id}/delete', [AdminController::class, 'deletePlan'], [CsrfMiddleware::class]);
     $router->get('/admin/smtp', [AdminController::class, 'showSmtpSettings']);
     $router->post('/admin/smtp', [AdminController::class, 'saveSmtpSettings'], [CsrfMiddleware::class]);
     $router->post('/admin/smtp/test', [AdminController::class, 'testSmtpSettings'], [CsrfMiddleware::class]);

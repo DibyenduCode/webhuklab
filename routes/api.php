@@ -74,6 +74,10 @@ $router->group(['middleware' => [AuthMiddleware::class, AdminMiddleware::class]]
     $router->get('/api/admin/users/{id}', [AdminController::class, 'apiUserDetail']);
     $router->patch('/api/admin/users/{id}/status', [AdminController::class, 'apiUpdateStatus'], [CsrfMiddleware::class]);
     $router->patch('/api/admin/users/{id}/password', [AdminController::class, 'apiChangeUserPassword'], [CsrfMiddleware::class]);
+    $router->patch('/api/admin/users/{id}/plan', [AdminController::class, 'apiAssignUserPlan'], [CsrfMiddleware::class]);
+    $router->get('/api/admin/plans', [AdminController::class, 'apiListPlans']);
+    $router->post('/api/admin/plans/mode', [AdminController::class, 'apiSetPlatformMode'], [CsrfMiddleware::class]);
+    $router->post('/api/admin/plans', [AdminController::class, 'apiCreatePlan'], [CsrfMiddleware::class]);
     $router->get('/api/admin/smtp', [AdminController::class, 'apiGetSmtpSettings']);
     $router->post('/api/admin/smtp', [AdminController::class, 'apiSaveSmtpSettings'], [CsrfMiddleware::class]);
     $router->post('/api/admin/smtp/test', [AdminController::class, 'apiTestSmtpSettings'], [CsrfMiddleware::class]);

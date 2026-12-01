@@ -15,6 +15,8 @@ final class User
     public string $password_hash;
     public string $role;
     public string $status;
+    public ?int $plan_id;
+    public ?string $plan_assigned_at;
     public ?string $email_verified_at;
     public ?string $last_login_at;
     public string $created_at;
@@ -29,6 +31,8 @@ final class User
         $user->password_hash = (string) ($data['password_hash'] ?? '');
         $user->role = (string) ($data['role'] ?? 'user');
         $user->status = (string) ($data['status'] ?? 'active');
+        $user->plan_id = isset($data['plan_id']) && $data['plan_id'] !== null ? (int) $data['plan_id'] : null;
+        $user->plan_assigned_at = $data['plan_assigned_at'] ?? null;
         $user->email_verified_at = $data['email_verified_at'] ?? null;
         $user->last_login_at = $data['last_login_at'] ?? null;
         $user->created_at = (string) $data['created_at'];
@@ -87,7 +91,7 @@ final class User
         $values = [];
 
         foreach ($data as $col => $val) {
-            $allowed = ['name', 'email', 'password_hash', 'role', 'status', 'email_verified_at', 'last_login_at'];
+            $allowed = ['name', 'email', 'password_hash', 'role', 'status', 'plan_id', 'plan_assigned_at', 'email_verified_at', 'last_login_at'];
             if (in_array($col, $allowed, true)) {
                 $fields[] = "`{$col}` = ?";
                 $values[] = $col === 'email' ? strtolower(trim((string) $val)) : $val;
@@ -135,6 +139,8 @@ final class User
             'email' => $this->email,
             'role' => $this->role,
             'status' => $this->status,
+            'plan_id' => $this->plan_id,
+            'plan_assigned_at' => $this->plan_assigned_at,
             'email_verified_at' => $this->email_verified_at,
             'last_login_at' => $this->last_login_at,
             'created_at' => $this->created_at,

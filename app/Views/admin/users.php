@@ -111,6 +111,12 @@
                                                 <?= \App\Core\View::escape($u['status'] ?? 'pending') ?>
                                             </span>
                                         <?php endif; ?>
+
+                                        <?php if (($platformMode ?? 'free') === 'paid' && ($u['role'] ?? '') !== 'super_admin'): ?>
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                                <?= \App\Core\View::escape($u['plan_name'] ?? 'Free Starter') ?>
+                                            </span>
+                                        <?php endif; ?>
                                     </div>
                                 </td>
                                 <td class="px-5 py-3.5 text-slate-600 font-mono">

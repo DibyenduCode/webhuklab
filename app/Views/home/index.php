@@ -1,3 +1,8 @@
+<?php
+    $pricingMode = $pricingMode ?? 'free';
+    $plansList = $plans ?? [];
+    $isPaidMode = $pricingMode === 'paid';
+?>
 <div class="relative overflow-hidden">
     <!-- Subtle Background Grid -->
     <div class="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-70 pointer-events-none"></div>
@@ -10,7 +15,7 @@
                 <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
                 <span>Developer-first HTTP testbed &amp; unguessable webhook catcher</span>
                 <span class="text-blue-300">&bull;</span>
-                <span class="text-blue-900 font-bold">100% Free Forever</span>
+                <span class="text-blue-900 font-bold"><?= $isPaidMode ? 'Flexible Developer Plans' : '100% Free Forever' ?></span>
             </div>
 
             <!-- Headline -->
@@ -265,6 +270,61 @@
             </table>
         </div>
     </section>
+
+    <?php if ($isPaidMode && !empty($plansList)): ?>
+    <!-- Dynamic Plans Section (Active when Super Admin chooses Paid with Plans mode) -->
+    <section id="plans" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 mb-3">
+                Transparent Tiers
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight">Plans built for your request volume</h2>
+            <p class="mt-3 text-sm text-slate-600">Start on the starter tier and scale quotas seamlessly as your n8n and API integrations grow.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            <?php foreach ($plansList as $plan): ?>
+                <div class="card-lift bg-white p-7 rounded-2xl border <?= !empty($plan['is_default']) ? 'border-blue-500 ring-1 ring-blue-500/20' : 'border-slate-200' ?> shadow-xs flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-lg font-extrabold text-slate-900"><?= \App\Core\View::escape($plan['name']) ?></h3>
+                            <?php if (!empty($plan['is_default'])): ?>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 text-blue-700 border border-blue-200">STARTER</span>
+                            <?php endif; ?>
+                        </div>
+                        <p class="text-xs text-slate-500 min-h-[2.25rem]"><?= \App\Core\View::escape($plan['description'] ?? '') ?></p>
+
+                        <div class="my-5 flex items-baseline gap-1 font-mono">
+                            <span class="text-3xl font-black text-slate-900">$<?= number_format((float) $plan['price_monthly'], 2) ?></span>
+                            <span class="text-xs text-slate-500">/ month</span>
+                        </div>
+
+                        <ul class="space-y-2.5 text-xs text-slate-700 border-t border-slate-100 pt-4 font-mono">
+                            <li class="flex items-center justify-between">
+                                <span class="text-slate-500 font-sans">Outbound / mo</span>
+                                <span class="font-bold text-slate-900"><?= (int) $plan['monthly_outbound_limit'] < 0 ? 'Unlimited' : number_format((int) $plan['monthly_outbound_limit']) ?></span>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="text-slate-500 font-sans">Max Catchers</span>
+                                <span class="font-bold text-slate-900"><?= (int) $plan['max_catchers'] < 0 ? 'Unlimited' : number_format((int) $plan['max_catchers']) ?></span>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="text-slate-500 font-sans">Saved Presets</span>
+                                <span class="font-bold text-slate-900"><?= (int) $plan['max_saved_requests'] < 0 ? 'Unlimited' : number_format((int) $plan['max_saved_requests']) ?></span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="mt-6 pt-4">
+                        <a href="<?= \App\Core\View::escape($appUrl) ?>/register" class="btn-press block text-center w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition <?= !empty($plan['is_default']) ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-slate-900 hover:bg-black text-white' ?>">
+                            Get Started &rarr;
+                        </a>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+    <?php endif; ?>
 
     <!-- Bottom Call To Action -->
     <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">

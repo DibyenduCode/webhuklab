@@ -18,6 +18,7 @@ $testFiles = [
     'tests/SuperAdminTest.php',
     'tests/SecurityAndProductionTest.php',
     'tests/SmtpAndOtpTest.php',
+    'tests/PlansAndSidebarTest.php',
 ];
 
 echo "========================================================\n";

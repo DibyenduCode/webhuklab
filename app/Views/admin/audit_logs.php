@@ -58,6 +58,9 @@
                                             'user_password_changed' => 'bg-amber-50 text-amber-800 border-amber-200',
                                             'smtp_settings_updated' => 'bg-blue-50 text-blue-700 border-blue-200',
                                             'smtp_test_executed' => 'bg-purple-50 text-purple-700 border-purple-200',
+                                            'platform_mode_changed' => 'bg-indigo-50 text-indigo-800 border-indigo-200',
+                                            'plan_created', 'plan_updated', 'user_plan_assigned' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                                            'plan_deleted' => 'bg-rose-50 text-rose-700 border-rose-200',
                                             default => 'bg-slate-100 text-slate-700 border-slate-200',
                                         };
                                     ?>

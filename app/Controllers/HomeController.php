@@ -9,14 +9,31 @@ use App\Core\Controller;
 use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
+use App\Models\Plan;
+use App\Services\PlanService;
 use Throwable;
 
 final class HomeController extends Controller
 {
     public function index(Request $request): Response
     {
+        $pricingMode = 'free';
+        $plans = [];
+        try {
+            $planService = new PlanService();
+            $pricingMode = $planService->getPlatformMode();
+            if ($pricingMode === PlanService::MODE_PAID) {
+                $plans = Plan::all(true);
+            }
+        } catch (Throwable $e) {
+            $pricingMode = 'free';
+            $plans = [];
+        }
+
         return $this->view('home/index', [
             'pageTitle' => 'Build, Send, Capture & Inspect Webhooks',
+            'pricingMode' => $pricingMode,
+            'plans' => $plans,
         ]);
     }
 

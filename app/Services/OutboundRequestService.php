@@ -27,6 +27,9 @@ final class OutboundRequestService
      */
     public function execute(int $userId, array $config): array
     {
+        // 0. Enforce platform plan quota when Paid Plans mode is active
+        (new PlanService())->assertCanExecuteOutbound($userId);
+
         // 1. Execute through HTTP client
         $rawResult = $this->httpClient->execute($config);
 

@@ -8,16 +8,21 @@ use App\Core\Config;
 use App\Core\Controller;
 use App\Core\Request;
 use App\Core\Response;
+use App\Models\AdminAuditLog;
+use App\Models\Plan;
 use App\Services\AdminService;
+use App\Services\PlanService;
 use Throwable;
 
 final class AdminController extends Controller
 {
     private AdminService $adminService;
+    private PlanService $planService;
 
-    public function __construct(?AdminService $adminService = null)
+    public function __construct(?AdminService $adminService = null, ?PlanService $planService = null)
     {
         $this->adminService = $adminService ?? new AdminService();
+        $this->planService = $planService ?? new PlanService();
     }
 
     public function showOverview(Request $request): Response
@@ -49,6 +54,7 @@ final class AdminController extends Controller
             'page' => $usersData['page'],
             'totalPages' => $usersData['total_pages'],
             'filters' => $filters,
+            'platformMode' => $this->planService->getPlatformMode(),
         ]);
     }
 
@@ -66,6 +72,9 @@ final class AdminController extends Controller
                 'pageTitle' => 'User Account #' . $targetUserId,
                 'user' => $request->getUser(),
                 'targetUser' => $data['user'],
+                'userPlan' => $data['plan'] ?? null,
+                'allPlans' => $data['all_plans'] ?? [],
+                'platformMode' => $data['platform_mode'] ?? 'free',
                 'aggregateUsage' => $data['aggregate_usage'],
                 'requestTypes' => $data['request_types'] ?? ['outbound' => [], 'inbound' => []],
                 'statusBreakdown' => $data['status_breakdown'] ?? ['2xx' => 0, '4xx' => 0, '5xx' => 0, 'errors' => 0],
@@ -116,6 +125,135 @@ final class AdminController extends Controller
         }
 
         return $this->redirect(Config::get('app.url') . '/admin/users/' . $targetUserId);
+    }
+
+    public function assignUserPlan(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $targetUserId = (int) $request->param('id');
+        $planIdRaw = $request->input('plan_id');
+        $planId = ($planIdRaw !== null && $planIdRaw !== '') ? (int) $planIdRaw : null;
+
+        try {
+            $this->planService->assignUserPlan($admin->id, $targetUserId, $planId);
+            $_SESSION['_flash_success'] = 'User subscription plan updated successfully.';
+        } catch (Throwable $e) {
+            $_SESSION['_flash_error'] = $e->getMessage();
+        }
+
+        return $this->redirect(Config::get('app.url') . '/admin/users/' . $targetUserId);
+    }
+
+    public function showPlans(Request $request): Response
+    {
+        $plans = Plan::all(false);
+        $mode = $this->planService->getPlatformMode();
+        $successMsg = $_SESSION['_flash_success'] ?? null;
+        $errorMsg = $_SESSION['_flash_error'] ?? null;
+        unset($_SESSION['_flash_success'], $_SESSION['_flash_error']);
+
+        return $this->view('admin/plans', [
+            'pageTitle' => 'Platform Mode & Plans',
+            'user' => $request->getUser(),
+            'platformMode' => $mode,
+            'plans' => $plans,
+            'successMsg' => $successMsg,
+            'errorMsg' => $errorMsg,
+        ]);
+    }
+
+    public function updatePlatformMode(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $mode = (string) $request->input('mode', 'free');
+
+        try {
+            $newMode = $this->planService->setPlatformMode($admin->id, $mode);
+            $_SESSION['_flash_success'] = $newMode === PlanService::MODE_PAID
+                ? 'Platform switched to Paid with Plans mode. Plan quotas are now enforced.'
+                : 'Platform switched to Fully Free mode. All users now enjoy unlimited access.';
+        } catch (Throwable $e) {
+            $_SESSION['_flash_error'] = $e->getMessage();
+        }
+
+        return $this->redirect(Config::get('app.url') . '/admin/plans');
+    }
+
+    public function createPlan(Request $request): Response
+    {
+        $admin = $request->getUser();
+        try {
+            $plan = Plan::create([
+                'name' => (string) $request->input('name', ''),
+                'slug' => (string) $request->input('slug', ''),
+                'description' => (string) $request->input('description', ''),
+                'price_monthly' => (float) $request->input('price_monthly', 0),
+                'monthly_outbound_limit' => (int) $request->input('monthly_outbound_limit', 100),
+                'max_catchers' => (int) $request->input('max_catchers', 2),
+                'max_saved_requests' => (int) $request->input('max_saved_requests', 10),
+                'is_default' => (bool) $request->input('is_default', false),
+                'is_active' => true,
+            ]);
+
+            AdminAuditLog::log($admin->id, 'plan_created', null, [
+                'plan_id' => $plan['id'] ?? null,
+                'slug' => $plan['slug'] ?? '',
+                'price_monthly' => $plan['price_monthly'] ?? 0,
+            ]);
+
+            $_SESSION['_flash_success'] = "Plan '{$plan['name']}' created successfully.";
+        } catch (Throwable $e) {
+            $_SESSION['_flash_error'] = $e->getMessage();
+        }
+
+        return $this->redirect(Config::get('app.url') . '/admin/plans');
+    }
+
+    public function updatePlan(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $planId = (int) $request->param('id');
+
+        try {
+            Plan::update($planId, [
+                'name' => (string) $request->input('name', ''),
+                'description' => (string) $request->input('description', ''),
+                'price_monthly' => (float) $request->input('price_monthly', 0),
+                'monthly_outbound_limit' => (int) $request->input('monthly_outbound_limit', 100),
+                'max_catchers' => (int) $request->input('max_catchers', 2),
+                'max_saved_requests' => (int) $request->input('max_saved_requests', 10),
+                'is_default' => (bool) $request->input('is_default', false),
+                'is_active' => (bool) $request->input('is_active', false),
+            ]);
+
+            AdminAuditLog::log($admin->id, 'plan_updated', null, [
+                'plan_id' => $planId,
+                'name' => (string) $request->input('name', ''),
+                'price_monthly' => (float) $request->input('price_monthly', 0),
+            ]);
+
+            $_SESSION['_flash_success'] = 'Plan configuration updated.';
+        } catch (Throwable $e) {
+            $_SESSION['_flash_error'] = $e->getMessage();
+        }
+
+        return $this->redirect(Config::get('app.url') . '/admin/plans');
+    }
+
+    public function deletePlan(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $planId = (int) $request->param('id');
+
+        try {
+            Plan::delete($planId);
+            AdminAuditLog::log($admin->id, 'plan_deleted', null, ['plan_id' => $planId]);
+            $_SESSION['_flash_success'] = 'Plan deleted.';
+        } catch (Throwable $e) {
+            $_SESSION['_flash_error'] = $e->getMessage();
+        }
+
+        return $this->redirect(Config::get('app.url') . '/admin/plans');
     }
 
     public function showAuditLogs(Request $request): Response
@@ -337,6 +475,53 @@ final class AdminController extends Controller
                 : $this->error($result['message'], 'SMTP_TEST_FAILED', 422);
         } catch (Throwable $e) {
             return $this->error($e->getMessage(), 'SMTP_TEST_FAILED', 422);
+        }
+    }
+
+    public function apiListPlans(Request $request): Response
+    {
+        return $this->success([
+            'platform_mode' => $this->planService->getPlatformMode(),
+            'plans' => Plan::all(false),
+        ], 'Platform pricing mode and plans retrieved');
+    }
+
+    public function apiSetPlatformMode(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $mode = (string) $request->input('mode', 'free');
+
+        try {
+            $newMode = $this->planService->setPlatformMode($admin->id, $mode);
+            return $this->success(['platform_mode' => $newMode], 'Platform mode updated');
+        } catch (Throwable $e) {
+            return $this->error($e->getMessage(), 'MODE_UPDATE_FAILED', 422);
+        }
+    }
+
+    public function apiCreatePlan(Request $request): Response
+    {
+        $admin = $request->getUser();
+        try {
+            $plan = Plan::create($request->all());
+            AdminAuditLog::log($admin->id, 'plan_created', null, ['plan_id' => $plan['id'], 'slug' => $plan['slug']]);
+            return $this->success($plan, 'Plan created', 201);
+        } catch (Throwable $e) {
+            return $this->error($e->getMessage(), 'PLAN_CREATE_FAILED', 422);
+        }
+    }
+
+    public function apiAssignUserPlan(Request $request): Response
+    {
+        $admin = $request->getUser();
+        $targetUserId = (int) $request->param('id');
+        $planId = $request->input('plan_id') !== null ? (int) $request->input('plan_id') : null;
+
+        try {
+            $this->planService->assignUserPlan($admin->id, $targetUserId, $planId);
+            return $this->success(null, 'User plan updated');
+        } catch (Throwable $e) {
+            return $this->error($e->getMessage(), 'PLAN_ASSIGN_FAILED', 422);
         }
     }
 }

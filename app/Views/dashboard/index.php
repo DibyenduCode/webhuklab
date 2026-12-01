@@ -75,6 +75,45 @@
         </div>
     </div>
 
+    <?php if (!empty($quotaSummary['is_paid']) && !empty($quotaSummary['plan'])): ?>
+        <?php
+            $qPlan = $quotaSummary['plan'];
+            $qUsage = $quotaSummary['usage'];
+            $outLimit = (int) ($qPlan['monthly_outbound_limit'] ?? -1);
+            $catLimit = (int) ($qPlan['max_catchers'] ?? -1);
+            $savLimit = (int) ($qPlan['max_saved_requests'] ?? -1);
+        ?>
+        <div class="mb-8 bg-white p-5 sm:p-6 rounded-2xl border border-indigo-200/80 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">Active Plan</span>
+                    <h3 class="text-sm font-bold text-slate-900"><?= \App\Core\View::escape($qPlan['name']) ?></h3>
+                </div>
+                <span class="text-xs font-mono text-slate-500">$<?= number_format((float) $qPlan['price_monthly'], 2) ?>/mo</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div class="text-slate-500 text-[11px] font-sans mb-1">Monthly Outbound Requests</div>
+                    <div class="font-bold text-slate-900">
+                        <?= number_format((int) $qUsage['monthly_outbound']) ?> / <?= $outLimit < 0 ? 'Unlimited' : number_format($outLimit) ?>
+                    </div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div class="text-slate-500 text-[11px] font-sans mb-1">Active Catcher Endpoints</div>
+                    <div class="font-bold text-slate-900">
+                        <?= number_format((int) $qUsage['catchers']) ?> / <?= $catLimit < 0 ? 'Unlimited' : number_format($catLimit) ?>
+                    </div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div class="text-slate-500 text-[11px] font-sans mb-1">Saved Requests</div>
+                    <div class="font-bold text-slate-900">
+                        <?= number_format((int) $qUsage['saved_requests']) ?> / <?= $savLimit < 0 ? 'Unlimited' : number_format($savLimit) ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <!-- n8n Quick-Start Banner -->
     <div class="mb-8 p-6 rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-5 border border-slate-800">
         <div>
