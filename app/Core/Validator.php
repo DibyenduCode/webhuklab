@@ -87,10 +87,14 @@ final class Validator
 
             case 'min':
                 $min = (int) ($params[0] ?? 0);
-                if (is_string($value) && mb_strlen($value) < $min) {
-                    $this->addError($field, "{$label} must be at least {$min} characters.");
-                } elseif (is_numeric($value) && $value < $min) {
-                    $this->addError($field, "{$label} must be at least {$min}.");
+                if (is_string($value)) {
+                    if (mb_strlen($value) < $min) {
+                        $this->addError($field, "{$label} must be at least {$min} characters.");
+                    }
+                } elseif (is_int($value) || is_float($value)) {
+                    if ($value < $min) {
+                        $this->addError($field, "{$label} must be at least {$min}.");
+                    }
                 } elseif (is_array($value) && count($value) < $min) {
                     $this->addError($field, "{$label} must contain at least {$min} items.");
                 }
@@ -98,10 +102,14 @@ final class Validator
 
             case 'max':
                 $max = (int) ($params[0] ?? 0);
-                if (is_string($value) && mb_strlen($value) > $max) {
-                    $this->addError($field, "{$label} cannot exceed {$max} characters.");
-                } elseif (is_numeric($value) && $value > $max) {
-                    $this->addError($field, "{$label} cannot exceed {$max}.");
+                if (is_string($value)) {
+                    if (mb_strlen($value) > $max) {
+                        $this->addError($field, "{$label} cannot exceed {$max} characters.");
+                    }
+                } elseif (is_int($value) || is_float($value)) {
+                    if ($value > $max) {
+                        $this->addError($field, "{$label} cannot exceed {$max}.");
+                    }
                 } elseif (is_array($value) && count($value) > $max) {
                     $this->addError($field, "{$label} cannot contain more than {$max} items.");
                 }

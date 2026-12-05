@@ -124,6 +124,29 @@ final class FoundationTest
         $invalidValidator = Validator::make($invalidData, $rules);
         $this->assert($invalidValidator->fails(), 'Validator fails with invalid data');
         $this->assert(count($invalidValidator->errors()) === 3, 'Validator identifies all 3 errors');
+
+        // Numeric string regression test (e.g., 6-digit OTP POST field validated with min:6|max:10)
+        $otpValidator = Validator::make(
+            ['otp' => '483920', 'pin' => '999999', 'zero_padded' => '000042'],
+            [
+                'otp' => 'required|min:6|max:10',
+                'pin' => 'required|min:6|max:6',
+                'zero_padded' => 'required|min:6|max:10',
+            ]
+        );
+        $this->assert($otpValidator->passes(), 'Validator validates numeric strings by string length rather than numeric magnitude');
+
+        $shortOtpValidator = Validator::make(['otp' => '12345'], ['otp' => 'required|min:6|max:10']);
+        $this->assert($shortOtpValidator->fails(), 'Validator rejects 5-digit numeric string under min:6');
+
+        $longOtpValidator = Validator::make(['otp' => '12345678901'], ['otp' => 'required|min:6|max:10']);
+        $this->assert($longOtpValidator->fails(), 'Validator rejects 11-digit numeric string over max:10');
+
+        $numericBoundsOk = Validator::make(['count' => 8], ['count' => 'min:6|max:10']);
+        $this->assert($numericBoundsOk->passes(), 'Validator checks numeric range for actual integer values');
+
+        $numericBoundsFail = Validator::make(['count' => 11], ['count' => 'min:6|max:10']);
+        $this->assert($numericBoundsFail->fails(), 'Validator rejects out-of-range integer values');
     }
 
     private function testResponseFormatting(): void

@@ -13,7 +13,9 @@ require_once $baseDir . 'app/Core/Autoloader.php';
 \App\Core\Logger::init($baseDir . 'storage');
 \App\Core\View::init($baseDir . 'app/Views');
 
+use App\Controllers\AuthController;
 use App\Core\Database;
+use App\Core\Request;
 use App\Core\View;
 use App\Models\EmailOtp;
 use App\Models\SystemSetting;
@@ -43,6 +45,7 @@ final class SmtpAndOtpTest
             $this->testAdminSmtpViewRendering();
             $this->testEmailOtpLifecycleAndLockout();
             $this->testWelcomeOtpAndPasswordResetMailDispatch();
+            $this->testControllerOtpValidationAndVerification();
         } finally {
             $this->restoreSmtpSettings();
             $this->cleanUpUsers();
@@ -292,6 +295,77 @@ final class SmtpAndOtpTest
 
         $freshLogin = $auth->login('smtp_user_test@example.com', 'UpdatedPass456!');
         $this->assert($freshLogin->id === $user->id, 'New password works after OTP reset');
+    }
+
+    private function testControllerOtpValidationAndVerification(): void
+    {
+        $email = 'smtp_ctrl_otp@example.com';
+        $existing = User::findByEmail($email);
+        if ($existing) {
+            User::deleteAccount($existing->id);
+        }
+
+        $pdo = Database::getConnection();
+        $pdo->prepare("DELETE FROM `email_otps` WHERE `email` = :email")->execute(['email' => $email]);
+
+        $user = User::create([
+            'name' => 'Controller OTP User',
+            'email' => $email,
+            'password_hash' => password_hash('CtrlPass123!', PASSWORD_DEFAULT),
+            'role' => 'user',
+            'status' => 'active',
+        ]);
+
+        try {
+            $controller = new AuthController();
+            $origServer = $_SERVER;
+            $origPost = $_POST;
+
+            // 1. Verify Email endpoint with real Request validation ('otp' => 'required|min:6|max:10')
+            $verifyOtp = EmailOtp::createOtp($user->id, $email, EmailOtp::PURPOSE_EMAIL_VERIFICATION, 600);
+            $_SERVER['REQUEST_METHOD'] = 'POST';
+            $_SERVER['REQUEST_URI'] = '/verify-email';
+            $_POST = ['email' => $email, 'otp' => $verifyOtp];
+            $_SESSION = [];
+
+            $resVerify = $controller->verifyEmail(new Request());
+            $reloadedAfterVerify = User::findById($user->id);
+            $this->assert($resVerify->getStatusCode() === 302, 'AuthController::verifyEmail redirects cleanly with valid 6-digit numeric OTP');
+            $this->assert(empty($_SESSION['_flash_errors']), 'AuthController::verifyEmail sets no OTP validation error banner');
+            $this->assert($reloadedAfterVerify !== null && $reloadedAfterVerify->email_verified_at !== null, 'AuthController::verifyEmail persists email_verified_at in database');
+
+            // 2. Login OTP endpoint
+            $loginOtp = EmailOtp::createOtp($user->id, $email, EmailOtp::PURPOSE_LOGIN_OTP, 600);
+            $_SERVER['REQUEST_URI'] = '/login/otp/verify';
+            $_POST = ['email' => $email, 'otp' => $loginOtp];
+            $_SESSION = [];
+
+            $resLogin = $controller->verifyLoginOtp(new Request());
+            $this->assert($resLogin->getStatusCode() === 302, 'AuthController::verifyLoginOtp redirects after verifying 6-digit OTP');
+            $this->assert((int) ($_SESSION['user_id'] ?? 0) === $user->id, 'AuthController::verifyLoginOtp logs user into session');
+
+            // 3. Reset Password OTP endpoint
+            $resetOtp = EmailOtp::createOtp($user->id, $email, EmailOtp::PURPOSE_PASSWORD_RESET, 600);
+            $_SERVER['REQUEST_URI'] = '/reset-password';
+            $_POST = [
+                'email' => $email,
+                'otp' => $resetOtp,
+                'password' => 'ResetCtrlPass789!',
+                'password_confirmation' => 'ResetCtrlPass789!',
+            ];
+            $_SESSION = [];
+
+            $resReset = $controller->resetPassword(new Request());
+            $this->assert($resReset->getStatusCode() === 302, 'AuthController::resetPassword redirects after verifying 6-digit OTP');
+            $this->assert(empty($_SESSION['_flash_errors']), 'AuthController::resetPassword produces no OTP validation error');
+            $reloadedAfterReset = User::findById($user->id);
+            $this->assert($reloadedAfterReset !== null && password_verify('ResetCtrlPass789!', $reloadedAfterReset->password_hash), 'AuthController::resetPassword updates password hash cleanly');
+        } finally {
+            $_SERVER = $origServer ?? [];
+            $_POST = $origPost ?? [];
+            $pdo->prepare("DELETE FROM `email_otps` WHERE `email` = :email")->execute(['email' => $email]);
+            User::deleteAccount($user->id);
+        }
     }
 }
 
