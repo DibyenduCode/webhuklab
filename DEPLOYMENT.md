@@ -101,6 +101,44 @@ server {
 }
 ```
 
+### Apache / cPanel Shared & VPS Hosting
+
+WebhookLab works cleanly on cPanel out of the box using the root [.htaccess](.htaccess) and [public/.htaccess](public/.htaccess):
+
+1. **Recommended Document Root Setup (Addon Domain / Subdomain):**
+   - Point your domain or subdomain **Document Root** in cPanel (`Domains -> Create/Manage`) directly to `/home/<cpanel_user>/webhooklab/public`.
+   - Upload the repository to `/home/<cpanel_user>/webhooklab` (outside `public_html`).
+
+2. **Alternative `public_html/` Upload (Primary Domain):**
+   - If uploading directly into `/home/<cpanel_user>/public_html/`, keep all files intact including the root `.htaccess` and `public/.htaccess`.
+   - Root `.htaccess` automatically disables directory listing (`Options -Indexes`), allows cPanel AutoSSL (`/.well-known/`), blocks direct HTTP access to `.env`, `.git`, `app/`, `config/`, `database/`, `routes/`, `storage/`, `bin/`, and `tests/`, and forwards traffic into `public/`.
+
+3. **cPanel Database & Environment Setup:**
+   - In **cPanel -> MySQL Database Wizard**, create a database (e.g. `cpaneluser_webhooklab`) and database user with **All Privileges**.
+   - Copy `.env.example` to `.env` (permissions `0600`) and set:
+     - `APP_ENV=production`
+     - `APP_DEBUG=false`
+     - `APP_URL=https://yourdomain.com`
+     - `APP_KEY=<32+ byte random key>`
+     - `DB_HOST=127.0.0.1`, `DB_DATABASE=cpaneluser_webhooklab`, `DB_USERNAME=...`, `DB_PASSWORD=...`
+     - `SESSION_SECURE_COOKIE=true`
+
+4. **PHP Version & Terminal Commands (cPanel -> MultiPHP Manager & Terminal):**
+   - Select **PHP 8.2** or **8.3** with `pdo_mysql`, `curl`, `mbstring`, `openssl`, `json` enabled.
+   - Run in cPanel Terminal:
+     ```bash
+     cd /home/<cpanel_user>/webhooklab
+     chmod -R 750 storage
+     php bin/migrate.php
+     php bin/create-admin.php
+     php bin/cpanel-check.php
+     ```
+
+5. **Post-Deploy Setup:**
+   - Log in at `https://yourdomain.com/login` with your Super Admin credentials -> opens `/admin`.
+   - Configure **SMTP & Email** (`/admin/smtp`) for Welcome, 6-Digit OTP, and Password Reset emails.
+   - Choose **Platform Mode & Plans** (`/admin/plans`): Fully Free or Paid with Plans.
+
 ---
 
 ## 4. Installation & Initial Setup

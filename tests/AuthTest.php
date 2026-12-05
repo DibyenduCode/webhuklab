@@ -20,6 +20,7 @@ use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Middleware\GuestMiddleware;
 use App\Models\PasswordResetToken;
+use App\Models\RememberToken;
 use App\Models\User;
 use App\Services\AuthService;
 use Throwable;
@@ -51,6 +52,7 @@ final class AuthTest
         $this->testAuthMiddleware();
         $this->testAdminMiddleware();
         $this->testPasswordResetFlow();
+        $this->testRememberMeTokenFlow();
         $this->testTenantAndDataIsolation();
 
         echo "\nAuth Tests Completed: {$this->passed} Passed, {$this->failed} Failed.\n";
@@ -272,6 +274,40 @@ final class AuthTest
         } catch (Throwable $e) {
             $this->assert(true, 'Reusing password reset token is rejected (single-use guarantee)');
         }
+    }
+
+    private function testRememberMeTokenFlow(): void
+    {
+        $user = User::findByEmail('tester@example.com');
+        RememberToken::revokeAllForUser($user->id);
+
+        // 1. Issue & verify/rotate token
+        $cookieVal = RememberToken::issueToken($user->id);
+        $this->assert(str_contains($cookieVal, ':') && strlen($cookieVal) === 89, 'Remember token issued in selector:validator format');
+
+        $rotated = RememberToken::verifyAndRotate($cookieVal);
+        $this->assert($rotated !== null && $rotated['user_id'] === $user->id, 'Remember token verifies and rotates validator');
+        $this->assert($rotated['cookie_value'] !== $cookieVal, 'Rotated cookie value uses a fresh validator');
+
+        // 2. Old validator replay is rejected and revokes the selector
+        $replay = RememberToken::verifyAndRotate($cookieVal);
+        $this->assert($replay === null, 'Replaying previous remember validator is rejected');
+
+        $afterTamper = RememberToken::verifyAndRotate($rotated['cookie_value']);
+        $this->assert($afterTamper === null, 'Suspicious replay invalidates active selector immediately');
+
+        // 3. Resume session via Remember Me cookie
+        $cookieVal2 = RememberToken::issueToken($user->id);
+        $_SESSION = [];
+        $_COOKIE[RememberToken::COOKIE_NAME] = $cookieVal2;
+        $resumed = $this->auth->resumeRememberedSession();
+        $this->assert($resumed !== null && $resumed->id === $user->id && ($_SESSION['user_id'] ?? null) === $user->id, 'AuthService resumes session via Remember Me cookie');
+
+        // 4. Logout revokes active remember token
+        $this->auth->logout();
+        $this->assert(!isset($_COOKIE[RememberToken::COOKIE_NAME]), 'Logout clears Remember Me cookie');
+        $revokedCheck = RememberToken::verifyAndRotate($cookieVal2);
+        $this->assert($revokedCheck === null, 'Logout revokes active Remember Me token in DB');
     }
 
     private function testTenantAndDataIsolation(): void

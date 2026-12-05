@@ -212,16 +212,22 @@
 
                 <div>
                     <label for="admin_new_password" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">New Password (min 8 chars)</label>
-                    <input type="password" id="admin_new_password" name="password" required minlength="8" maxlength="100"
-                           placeholder="Enter new strong password"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none transition">
+                    <div class="relative">
+                        <input type="password" id="admin_new_password" name="password" required minlength="8" maxlength="100"
+                               placeholder="Enter new strong password"
+                               class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none transition">
+                        <?= \App\Core\View::passwordToggleButton('Show new password') ?>
+                    </div>
                 </div>
 
                 <div>
                     <label for="admin_confirm_password" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Confirm New Password</label>
-                    <input type="password" id="admin_confirm_password" name="password_confirmation" required minlength="8" maxlength="100"
-                           placeholder="Repeat new password"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none transition">
+                    <div class="relative">
+                        <input type="password" id="admin_confirm_password" name="password_confirmation" required minlength="8" maxlength="100"
+                               placeholder="Repeat new password"
+                               class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none transition">
+                        <?= \App\Core\View::passwordToggleButton('Show confirm password') ?>
+                    </div>
                 </div>
 
                 <div class="pt-1">

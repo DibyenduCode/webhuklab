@@ -85,6 +85,9 @@ final class App
 
     private static function registerErrorHandlers(): void
     {
+        $isDebug = (bool) Config::get('app.debug', false);
+        @ini_set('display_errors', $isDebug ? '1' : '0');
+        @ini_set('display_startup_errors', $isDebug ? '1' : '0');
         error_reporting(E_ALL);
 
         set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
@@ -103,7 +106,10 @@ final class App
 
         $sessionConfig = Config::get('security.session', []);
         $lifetime = (int) ($sessionConfig['lifetime'] ?? 7200);
-        $secure = !empty($sessionConfig['secure']) || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            || ((int) ($_SERVER['SERVER_PORT'] ?? 80) === 443);
+        $secure = !empty($sessionConfig['secure']) || $isHttps;
         $samesite = (string) ($sessionConfig['samesite'] ?? 'Lax');
 
         session_name((string) ($sessionConfig['name'] ?? 'webhooklab_session'));
@@ -117,6 +123,15 @@ final class App
         ]);
 
         session_start();
+
+        // Resume authenticated session via Remember Me cookie if present
+        if (empty($_SESSION['user_id']) && !empty($_COOKIE[\App\Models\RememberToken::COOKIE_NAME])) {
+            try {
+                (new \App\Services\AuthService())->resumeRememberedSession();
+            } catch (Throwable $e) {
+                Logger::warning('Failed to resume Remember Me session', ['error' => $e->getMessage()]);
+            }
+        }
 
         // Generate CSRF token if missing
         if (empty($_SESSION['_csrf_token'])) {

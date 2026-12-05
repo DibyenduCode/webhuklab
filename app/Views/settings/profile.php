@@ -108,20 +108,29 @@
 
                 <div>
                     <label for="current_password" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Current Password</label>
-                    <input type="password" id="current_password" name="current_password" required
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
+                    <div class="relative">
+                        <input type="password" id="current_password" name="current_password" required
+                               class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
+                        <?= \App\Core\View::passwordToggleButton('Show current password') ?>
+                    </div>
                 </div>
 
                 <div>
                     <label for="new_password" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">New Password (min 8 chars)</label>
-                    <input type="password" id="new_password" name="password" required minlength="8"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
+                    <div class="relative">
+                        <input type="password" id="new_password" name="password" required minlength="8"
+                               class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
+                        <?= \App\Core\View::passwordToggleButton('Show new password') ?>
+                    </div>
                 </div>
 
                 <div>
                     <label for="new_password_confirmation" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Confirm New Password</label>
-                    <input type="password" id="new_password_confirmation" name="password_confirmation" required minlength="8"
-                           class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
+                    <div class="relative">
+                        <input type="password" id="new_password_confirmation" name="password_confirmation" required minlength="8"
+                               class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none transition">
+                        <?= \App\Core\View::passwordToggleButton('Show confirm password') ?>
+                    </div>
                 </div>
 
                 <div class="pt-2">
@@ -161,8 +170,11 @@
 
                 <div>
                     <label for="delete_password" class="block text-[11px] font-mono font-bold text-rose-950 uppercase tracking-wider mb-1.5">Your Password</label>
-                    <input type="password" id="delete_password" name="password" required
-                           class="w-full px-3.5 py-2.5 border border-rose-300 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 focus:outline-none transition">
+                    <div class="relative">
+                        <input type="password" id="delete_password" name="password" required
+                               class="w-full pl-3.5 pr-10 py-2.5 border border-rose-300 rounded-xl text-sm focus:ring-2 focus:ring-rose-500 focus:outline-none transition">
+                        <?= \App\Core\View::passwordToggleButton('Show password') ?>
+                    </div>
                 </div>
 
                 <div class="pt-2">

@@ -16,7 +16,12 @@ final class MigrationRunner
     public function __construct(string $migrationsPath)
     {
         $this->migrationsPath = rtrim($migrationsPath, '/\\') . DIRECTORY_SEPARATOR;
-        Database::createDatabaseIfNotExists();
+        try {
+            Database::createDatabaseIfNotExists();
+        } catch (Throwable $e) {
+            // Shared hosts like cPanel often pre-create the database without GRANT CREATE privilege.
+            // Proceed to direct database connection.
+        }
         $this->pdo = Database::getConnection();
         $this->ensureMigrationsTable();
     }

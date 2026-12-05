@@ -300,5 +300,26 @@
 
     <!-- Taste-Skill Motion Engine -->
     <script type="module" src="<?= \App\Core\View::escape($appUrl) ?>/assets/motion/motion.js"></script>
+    <script>
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('[data-password-toggle]');
+            if (!btn) return;
+            var wrapper = btn.closest('.relative') || btn.parentElement;
+            var input = wrapper ? wrapper.querySelector('input[type="password"], input[type="text"]') : null;
+            if (!input) return;
+
+            var showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+            btn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+
+            var eyeOpen = btn.querySelector('[data-eye-open]');
+            var eyeClosed = btn.querySelector('[data-eye-closed]');
+            if (eyeOpen && eyeClosed) {
+                eyeOpen.classList.toggle('hidden', !showing);
+                eyeClosed.classList.toggle('hidden', showing);
+            }
+        });
+    </script>
 </body>
 </html>

@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Core\Logger;
 use App\Models\EmailOtp;
 use App\Models\PasswordResetToken;
+use App\Models\RememberToken;
 use App\Models\SystemSetting;
 use App\Models\User;
 use RuntimeException;
@@ -54,7 +55,7 @@ final class AuthService
         return $user;
     }
 
-    public function login(string $email, string $password): User
+    public function login(string $email, string $password, bool $remember = false): User
     {
         $normalizedEmail = strtolower(trim($email));
         $user = User::findByEmail($normalizedEmail);
@@ -81,7 +82,12 @@ final class AuthService
         // Regenerate session to prevent session fixation
         $this->startUserSession($user);
 
-        Logger::info('User logged in', ['user_id' => $user->id]);
+        if ($remember) {
+            $cookieVal = RememberToken::issueToken($user->id);
+            RememberToken::setCookie($cookieVal, time() + RememberToken::TTL_SECONDS);
+        }
+
+        Logger::info('User logged in', ['user_id' => $user->id, 'remember' => $remember]);
 
         return $user;
     }
@@ -106,7 +112,7 @@ final class AuthService
         return $otp;
     }
 
-    public function loginWithOtp(string $email, string $otp): User
+    public function loginWithOtp(string $email, string $otp, bool $remember = false): User
     {
         $normalizedEmail = strtolower(trim($email));
         $consumed = EmailOtp::verifyAndConsume($normalizedEmail, EmailOtp::PURPOSE_LOGIN_OTP, $otp);
@@ -134,7 +140,44 @@ final class AuthService
         User::updateLastLogin($user->id);
         $this->startUserSession($user);
 
-        Logger::info('User logged in via Email OTP', ['user_id' => $user->id]);
+        if ($remember) {
+            $cookieVal = RememberToken::issueToken($user->id);
+            RememberToken::setCookie($cookieVal, time() + RememberToken::TTL_SECONDS);
+        }
+
+        Logger::info('User logged in via Email OTP', ['user_id' => $user->id, 'remember' => $remember]);
+
+        return $user;
+    }
+
+    public function resumeRememberedSession(): ?User
+    {
+        if (!empty($_SESSION['user_id'])) {
+            return null;
+        }
+
+        $cookieValue = $_COOKIE[RememberToken::COOKIE_NAME] ?? null;
+        if (!is_string($cookieValue) || $cookieValue === '') {
+            return null;
+        }
+
+        $rotated = RememberToken::verifyAndRotate($cookieValue);
+        if ($rotated === null) {
+            RememberToken::clearCookie();
+            return null;
+        }
+
+        $user = User::findById((int) $rotated['user_id']);
+        if ($user === null || $user->status !== 'active') {
+            RememberToken::revokeByCookieValue($rotated['cookie_value']);
+            RememberToken::clearCookie();
+            return null;
+        }
+
+        $this->startUserSession($user);
+        User::updateLastLogin($user->id);
+        RememberToken::setCookie($rotated['cookie_value'], (int) $rotated['expires_at_ts']);
+        Logger::info('Session resumed via Remember Me cookie', ['user_id' => $user->id]);
 
         return $user;
     }
@@ -193,6 +236,12 @@ final class AuthService
 
     public function logout(): void
     {
+        $rememberCookie = $_COOKIE[RememberToken::COOKIE_NAME] ?? null;
+        if (is_string($rememberCookie) && $rememberCookie !== '') {
+            RememberToken::revokeByCookieValue($rememberCookie);
+        }
+        RememberToken::clearCookie();
+
         if (session_status() === PHP_SESSION_ACTIVE) {
             $_SESSION = [];
             if (ini_get('session.use_cookies')) {
@@ -249,6 +298,7 @@ final class AuthService
         $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
         User::update($userId, ['password_hash' => $newHash]);
         PasswordResetToken::markAsUsed((int) $record['id']);
+        RememberToken::revokeAllForUser($userId);
 
         Logger::info('Password reset completed via link', ['user_id' => $userId]);
 
@@ -271,6 +321,7 @@ final class AuthService
 
         $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
         User::update($user->id, ['password_hash' => $newHash]);
+        RememberToken::revokeAllForUser($user->id);
 
         Logger::info('Password reset completed via OTP', ['user_id' => $user->id]);
 
@@ -322,6 +373,10 @@ final class AuthService
         }
 
         $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
-        return User::update($userId, ['password_hash' => $newHash]);
+        $updated = User::update($userId, ['password_hash' => $newHash]);
+        if ($updated) {
+            RememberToken::revokeAllForUser($userId);
+        }
+        return $updated;
     }
 }

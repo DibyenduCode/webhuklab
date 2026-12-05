@@ -36,8 +36,19 @@
                     <label for="password" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider">Password</label>
                     <a href="<?= \App\Core\View::escape($appUrl) ?>/forgot-password" class="text-xs text-blue-600 hover:text-blue-800 font-semibold transition">Forgot password?</a>
                 </div>
-                <input type="password" id="password" name="password" required
-                    class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                <div class="relative">
+                    <input type="password" id="password" name="password" required
+                        class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    <?= \App\Core\View::passwordToggleButton('Show password') ?>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-0.5">
+                <label for="remember_me" class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" id="remember_me" name="remember_me" value="1"
+                           class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                    <span>Remember me for 30 days</span>
+                </label>
             </div>
 
             <div class="pt-2 space-y-2.5">

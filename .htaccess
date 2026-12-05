@@ -1,13 +1,30 @@
+Options -Indexes
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Prevent access to hidden files and directories (like .env, .git)
+    # Allow cPanel AutoSSL / Let's Encrypt validation
+    RewriteCond %{REQUEST_URI} ^/\.well-known/ [NC]
+    RewriteRule ^ - [L]
+
+    # Block access to hidden dotfiles & directories (.env, .git, .agents, etc.)
     RewriteRule ^\.(.*)$ - [F,L]
 
-    # Prevent direct access to app, config, database, storage
-    RewriteRule ^(app|config|database|storage|bin|tests)/ - [F,L]
+    # Block direct HTTP access to internal directories and sensitive files
+    RewriteRule ^(app|config|database|routes|storage|bin|tests|WebhookLab_Documentation)(/|$) - [F,L]
+    RewriteRule ^(README\.md|DEPLOYMENT\.md|skills-lock\.json|composer\.json|composer\.lock)$ - [F,L]
+    RewriteRule \.(sql|log|bak|env|ini|sh)$ - [F,L]
 
-    # Forward all other requests to public/
-    RewriteCond %{REQUEST_URI} !^/public/
+    # Preserve Authorization header under Apache PHP-FPM / CGI (cPanel)
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Forward all requests into public/ front controller when hosted in public_html root
+    RewriteCond %{REQUEST_URI} !/public/
     RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>

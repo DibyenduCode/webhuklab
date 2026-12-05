@@ -39,6 +39,8 @@ final class UiShellTest
         $this->testDashboardRenderingAndEmptyState();
         $this->testProfileUpdate();
         $this->testPasswordChange();
+        $this->testPasswordEyeToggleAndRememberMeViews();
+        $this->testCpanelProductionReadinessFiles();
         $this->testAccountDeletion();
 
         echo "\nUI Shell Tests Completed: {$this->passed} Passed, {$this->failed} Failed.\n";
@@ -143,6 +145,43 @@ final class UiShellTest
         // Verify login works with new password
         $freshUser = User::findById($user->id);
         $this->assert(password_verify('NewSecretPassword123!', $freshUser->password_hash), 'New password hash verified');
+    }
+
+    private function testPasswordEyeToggleAndRememberMeViews(): void
+    {
+        $_SESSION['user'] = ['id' => 1, 'name' => 'Test User', 'email' => 'test@example.com', 'role' => 'user'];
+        $_SESSION['_csrf_token'] = 'csrf_test';
+
+        $loginHtml = View::render('auth/login', ['pageTitle' => 'Sign In', 'errors' => [], 'old' => []]);
+        $this->assert(str_contains($loginHtml, 'data-password-toggle'), 'Login form includes password visibility eye toggle');
+        $this->assert(str_contains($loginHtml, 'name="remember_me"'), 'Login form includes Remember me checkbox');
+        $this->assert(str_contains($loginHtml, '/forgot-password'), 'Login form keeps Forgot password link');
+
+        $registerHtml = View::render('auth/register', ['pageTitle' => 'Register', 'errors' => [], 'old' => []]);
+        $this->assert(substr_count($registerHtml, 'type="button" data-password-toggle') === 2, 'Register form has eye toggles on both password fields');
+
+        $resetHtml = View::render('auth/reset-password', ['pageTitle' => 'Reset', 'token' => 'abc', 'errors' => []]);
+        $this->assert(substr_count($resetHtml, 'type="button" data-password-toggle') === 2, 'Reset password form has eye toggles on both password fields');
+
+        $profileHtml = View::render('settings/profile', [
+            'pageTitle' => 'Settings',
+            'profileUser' => (object) ['name' => 'User', 'email' => 'u@example.com', 'role' => 'user', 'email_verified_at' => null],
+            'errors' => [],
+        ]);
+        $this->assert(substr_count($profileHtml, 'type="button" data-password-toggle') === 4, 'Settings profile has eye toggles on all 4 password inputs');
+    }
+
+    private function testCpanelProductionReadinessFiles(): void
+    {
+        $base = dirname(__DIR__) . DIRECTORY_SEPARATOR;
+        $rootHtaccess = file_get_contents($base . '.htaccess') ?: '';
+        $publicHtaccess = file_get_contents($base . 'public/.htaccess') ?: '';
+
+        $this->assert(str_contains($rootHtaccess, 'Options -Indexes'), 'Root .htaccess disables directory listing');
+        $this->assert(str_contains($rootHtaccess, '.well-known'), 'Root .htaccess preserves .well-known for cPanel AutoSSL');
+        $this->assert(str_contains($rootHtaccess, 'app|config|database|routes|storage|bin|tests'), 'Root .htaccess blocks internal directories');
+        $this->assert(str_contains($publicHtaccess, 'HTTP_AUTHORIZATION'), 'Public .htaccess preserves Authorization headers on Apache/cPanel');
+        $this->assert(is_file($base . 'bin/cpanel-check.php'), 'cPanel preflight checker script exists');
     }
 
     private function testAccountDeletion(): void

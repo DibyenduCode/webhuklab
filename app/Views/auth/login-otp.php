@@ -55,6 +55,12 @@
                        class="w-full px-3.5 py-3 border border-slate-300 rounded-xl font-mono text-center text-lg font-bold tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
             </div>
 
+            <label for="otp_remember_me" class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                <input type="checkbox" id="otp_remember_me" name="remember_me" value="1"
+                       class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                <span>Remember me for 30 days</span>
+            </label>
+
             <button type="submit" class="btn-press w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-xs sm:text-sm shadow-xs transition">
                 Verify &amp; Sign In
             </button>

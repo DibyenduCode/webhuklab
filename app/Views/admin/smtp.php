@@ -123,9 +123,12 @@
                                 <span class="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">AES-256 Saved</span>
                             <?php endif; ?>
                         </div>
-                        <input type="password" id="smtp_password" name="password" autocomplete="new-password"
-                               placeholder="<?= !empty($smtp['has_password']) ? '•••••••• (leave blank to keep existing)' : 'Enter SMTP / App Password' ?>"
-                               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-xs sm:text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none transition">
+                        <div class="relative">
+                            <input type="password" id="smtp_password" name="password" autocomplete="new-password"
+                                   placeholder="<?= !empty($smtp['has_password']) ? '•••••••• (leave blank to keep existing)' : 'Enter SMTP / App Password' ?>"
+                                   class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl font-mono text-xs sm:text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none transition">
+                            <?= \App\Core\View::passwordToggleButton('Show SMTP password') ?>
+                        </div>
                         <?php if (!empty($smtp['has_password'])): ?>
                             <label class="inline-flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-500 cursor-pointer">
                                 <input type="checkbox" name="clear_password" value="1" class="rounded border-slate-300 text-rose-600">

@@ -91,7 +91,8 @@ final class AuthController extends Controller
         ]);
 
         try {
-            $user = $this->authService->login($validated['email'], $validated['password']);
+            $remember = !empty($request->input('remember_me'));
+            $user = $this->authService->login($validated['email'], $validated['password'], $remember);
             unset($_SESSION['_flash_errors'], $_SESSION['_old_input']);
 
             $target = $user->role === 'super_admin' ? '/admin' : '/dashboard';
@@ -151,7 +152,8 @@ final class AuthController extends Controller
         ]);
 
         try {
-            $user = $this->authService->loginWithOtp($validated['email'], $validated['otp']);
+            $remember = !empty($request->input('remember_me'));
+            $user = $this->authService->loginWithOtp($validated['email'], $validated['otp'], $remember);
             unset($_SESSION['_flash_errors'], $_SESSION['_otp_login_email'], $_SESSION['_dev_login_otp']);
 
             $target = $user->role === 'super_admin' ? '/admin' : '/dashboard';
@@ -389,7 +391,8 @@ final class AuthController extends Controller
         ]);
 
         try {
-            $user = $this->authService->login($validated['email'], $validated['password']);
+            $remember = !empty($request->input('remember_me'));
+            $user = $this->authService->login($validated['email'], $validated['password'], $remember);
             return $this->success($user->toSafeArray(), 'Logged in successfully');
         } catch (Throwable $e) {
             return $this->error($e->getMessage(), 'LOGIN_FAILED', 401);

@@ -35,8 +35,11 @@
 
             <div>
                 <label for="password" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Password (min 8 chars)</label>
-                <input type="password" id="password" name="password" required minlength="8"
-                    class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                <div class="relative">
+                    <input type="password" id="password" name="password" required minlength="8"
+                        class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    <?= \App\Core\View::passwordToggleButton('Show password') ?>
+                </div>
                 <?php if (!empty($errors['password'])): ?>
                     <p class="text-xs text-rose-600 mt-1"><?= \App\Core\View::escape($errors['password'][0]) ?></p>
                 <?php endif; ?>
@@ -44,8 +47,11 @@
 
             <div>
                 <label for="password_confirmation" class="block text-[11px] font-mono font-bold text-slate-700 uppercase tracking-wider mb-1.5">Confirm Password</label>
-                <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8"
-                    class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                <div class="relative">
+                    <input type="password" id="password_confirmation" name="password_confirmation" required minlength="8"
+                        class="w-full pl-3.5 pr-10 py-2.5 border border-slate-300 rounded-xl text-xs sm:text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    <?= \App\Core\View::passwordToggleButton('Show confirm password') ?>
+                </div>
             </div>
 
             <div class="pt-2">
