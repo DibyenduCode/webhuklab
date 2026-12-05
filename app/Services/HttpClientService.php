@@ -90,7 +90,7 @@ final class HttpClientService
         $body = $config['body'] ?? '';
         if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true) && !empty($body)) {
             if (strlen($body) > $maxRequestBytes) {
-                curl_close($ch);
+                unset($ch);
                 return [
                     'http_status' => null,
                     'status_text' => null,
@@ -145,7 +145,7 @@ final class HttpClientService
         $durationMs = (int) round(($endTime - $startTime) / 1e+6);
 
         if ($tooLarge) {
-            curl_close($ch);
+            unset($ch);
             return [
                 'http_status' => null,
                 'status_text' => null,
@@ -162,7 +162,7 @@ final class HttpClientService
 
         if ($result === false) {
             $errno = curl_errno($ch);
-            curl_close($ch);
+            unset($ch);
             $transportError = $this->mapCurlError($errno);
 
             return [
@@ -182,7 +182,7 @@ final class HttpClientService
         $httpStatus = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $contentType = (string) (curl_getinfo($ch, CURLINFO_CONTENT_TYPE) ?: ($responseHeaders['content-type'] ?? 'text/plain'));
         $sizeBytes = strlen($responseBody);
-        curl_close($ch);
+        unset($ch);
 
         return [
             'http_status' => $httpStatus,
