@@ -2,6 +2,8 @@
 /storage/logs/*.log
 /storage/cache/*
 /storage/backups/*.sql
+/dist/
+*.zip
 .taste-skill/
 !/storage/cache/.gitkeep
 !/storage/logs/.gitkeep
